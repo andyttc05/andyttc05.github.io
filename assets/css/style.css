@@ -15,13 +15,17 @@
     /* RGBA 调用的整数三元组（canvas/JS 读）—— 兜底用 hex,
        现代浏览器在 @supports 块内被 OKLCH 替换为精确值
        🔴 2026-09-26：--color-paper-rgb 亮色 255,255,255 → **245,245,247**。
-       它唯一的用途是 `.nav` / 抽屉那三处 `rgba(..., 0.70)` 底板 —— 底板必须与
-       **画布**同色（合成后与画布逐位相等），画布改成 #f5f5f7 之后这里不跟着改，
-       顶部就会多出一条 +7 的浅带（实测 252 vs 245；改前两边都 255、差 0）。
+       🔴 2026-10-05：导航改为悬浮液态玻璃条后**不再消费本 token**（底板换成
+       --nav-glass-bg 的白色渐变），全仓目前无实际引用 —— 保留是为"画布色三元组"
+       这个语义与将来可能的复用，改 --color-canvas 时仍应同步它。
+       （历史用途：它唯一的用途曾是 `.nav` / 抽屉那三处 `rgba(..., 0.70)` 底板 ——
+       底板必须与**画布**同色，画布改色时不同步就会多出一条浅带。）
        ⚠️ 它不是"白色"的意思，是"画布色"的意思 —— 跟 --color-canvas 永远同步。 */
     --color-paper-rgb: 238, 243, 251;
     --color-accent-rgb: 0, 102, 204;
     --color-shadow: rgba(18, 40, 80, 0.10);
+    /* 🔴 2026-10-05：导航改用 --nav-glass-* 那套材料后，本 token 目前无实际引用
+       （它曾是 nav 内顶高光的颜色）；保留待复用，不再改。 */
     --color-glass-edge: rgba(255, 255, 255, 0.55);
     /* nav 与画布之间那条缝的线色（2026-09-27 第三百七十二批）。
        它**不等于**全站 hairline（--color-rule）：nav 是**横贯全宽的一整条**，
@@ -50,14 +54,27 @@
             开始往旧观感爬。**别顺着"再快点"一路砍时长** —— 要再快就改曲线
             （把 ease-in-out 往 ease-out 挪一点，保起点、快中段），先按
             `~/.workbuddy/scratch/hover-zoom-2026-09-27/demo/pages/hover-tune.html` 逐档量。
-       ⚠️ 旧注释里"进出不对称（出要快，否则鼠标横扫一排图会拖出尾巴）"那条**是主动放弃的**：
-         主人要的就是这份缓 —— 别再拿"横扫有尾巴"当理由改回 expo-out，
-         更不要单独把 --zoom-out 调快（两处消费点都靠这枚 token 同步）。
+       ⚠️ 旧注释里"进出不对称（出要快，否则鼠标横扫一排图会拖出尾巴）"那条：
+         09-27 主动放弃过，10-05 又启用（见下面那条 🔴 2026-10-05）——
+         **以 10-05 为准**，别拿 09-27 当理由把 --zoom-out 改回 0.5s。
        ⚠️ 并行的另一个会话曾在 14:35 把这三行改成过 C（1.04 / 0.8s），主人当场改口要 B、
-         C 作废 —— 两版只差 100ms 与 0.01 的幅度，别再拿 C 当"另一条已批过的路"搬回来。 */
+         C 作废 —— 两版只差 100ms 与 0.01 的幅度，别再拿 C 当"另一条已批过的路"搬回来。
+       🔴 2026-10-05（起因：主人看 ignoredone.space/index.php/arknights_design/ 的卡片悬停，
+         说"喜欢图片微微放大那个动画"，选了"把进出节奏分开"）：
+         --zoom-out 0.5s → **0.4s**，--zoom-in 保持 0.5s ⇒ **恢复进出不对称**。
+         ⚠️ 上面那条"别顺着'再快点'一路砍时长"和"0.5s 是下限"**只管 --zoom-in**：
+            下限的判据是"头 150ms 走掉多少"（入场读不读得出"轻轻涨开"），
+            **退场没有这条判据** —— 别再拿入场那条去卡 --zoom-out，两套判据别互相引用。
+         ⚠️ 已知代价被重新引入：鼠标横扫一排图时，前一张还没缩完、后一张已开始涨。
+            09-27 判"接受这份缓"、10-05 判"收回要快" —— 以 10-05 为准。
+         ⚠️ 参考站（arknights_design）其实**也是进出同速**（`transition: 0.4s` 一条，
+            默认 ease，不是 ease-in-out）—— 别把它当成"不对称的出处"再搬一次。
+         ⚠️ 改的是 :root 这一枚 token，消费点自动全跟：.album-tile-cover（相簿封面）、
+            .album-shot（单册照片墙）、pages/posts.html 的 .dy-img（那份是页内副本）。
+            三处一起变，没有"只改封面"这种选项，改前先确认。 */
     --zoom-scale: 1.05;
     --zoom-in: 0.5s cubic-bezier(0.4, 0, 0.2, 1);
-    --zoom-out: 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    --zoom-out: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
     /* 空图片底板（2026-09-21 主人「优化图片没加载出来时空图片底板的设计」）——
        图还没到 / 加载中时那块占位面的样式，六个候选里主人挑的 D。
        原来只有一枚平涂 --color-alt（亮 #f1f5f9 / 暗 #1a2438），与纸色的最大通道差
@@ -134,6 +151,37 @@
        单册页小标 / 游戏账号 / 灯箱计数"一直退回继承面（Plex Sans），不是等宽。
        IBM Plex Mono 本就自托管（assets/fonts/ibm-plex-mono-*.woff2，fonts.css 已 @font-face）。 */
     --font-mono: 'IBM Plex Mono', 'Plex Mono FB', monospace;
+    /* 悬浮圆角磨砂玻璃条的材料 token（2026-10-05，主人「喜欢 ignoredone.space 的
+       磨砂玻璃效果」；通栏/悬浮来回试过之后定稿为 **悬浮圆角条**，并优化玻璃质感）。
+       底板 = 半透明白（上亮下淡）+ 一道 115° 斜向高光（"镜面反光"，给玻璃体积感）；
+       --nav-glass-shadow(-top) = 抬升投影（滚动 / 顶部两级）＋内顶高光＋内底暗边；
+       --nav-pill-bg/-shadow = 目录与操作区那两枚滑动光斑的玻璃胶囊材料。
+       ⚠️ 颜色一律写在基础 :root（不用进 @supports）：这里是 rgba 不是 oklch，
+          两种主题各给一份，`--nav-glass-blur` 与主题无关、只此一份。 */
+    /* 🆕 2026-10-06（主人"优化一下导航栏透明度"）：玻璃**更通透**一档 ——
+       底板白不透明度 0.66/0.46 → **0.52/0.32**（幕后内容多透出来一档），
+       斜向高光弱化（0.55 → 0.48，镜面感收一点）、描边 0.65 → 0.60，
+       模糊 22 → **28px**：更透的底必须配更厚的模糊才不"脏"（背后内容被抹匀）。
+       ⚠️ 再往下压（≤0.45）会开始吃掉正文可读性，别一口气压太狠。 */
+    --nav-glass-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.32) 100%);
+    --nav-glass-sheen: linear-gradient(115deg, rgba(255, 255, 255, 0.48) 0%, rgba(255, 255, 255, 0.10) 38%, rgba(255, 255, 255, 0) 60%);
+    --nav-glass-border: rgba(255, 255, 255, 0.60);
+    --nav-glass-blur: blur(28px) saturate(185%);
+    --nav-glass-shadow:
+      0 18px 44px rgba(18, 40, 80, 0.16),
+      0 4px 12px rgba(18, 40, 80, 0.08),
+      inset 0 1px 0 rgba(255, 255, 255, 0.95),
+      inset 0 -1px 1px rgba(18, 40, 80, 0.06);
+    --nav-glass-shadow-top:
+      0 10px 26px rgba(18, 40, 80, 0.10),
+      0 3px 8px rgba(18, 40, 80, 0.06),
+      inset 0 1px 0 rgba(255, 255, 255, 0.95),
+      inset 0 -1px 1px rgba(18, 40, 80, 0.06);
+    --nav-pill-bg: rgba(255, 255, 255, 0.55);
+    --nav-pill-shadow:
+      0 2px 6px rgba(18, 40, 80, 0.14),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.60),
+      inset 0 1px 0 rgba(255, 255, 255, 0.90);
   }
   /* 巨字那一层的字面（2026-09-25 第三百一十六批）——
      参考图（UNIFIED GALLERY / 桃之夭夭 / GALLERY）的巨型中文是 **Black 级**重量，
@@ -209,6 +257,30 @@
     --neu-b1-surface:      #29303c;
     --font-head: 'IBM Plex Serif', 'Plex Serif FB', serif;
     --font-body: 'IBM Plex Sans', 'Plex Sans FB', sans-serif; 'IBM Plex Sans', 'Plex Sans FB', sans-serif;
+    /* 磨砂玻璃导航 · 暗色一档（2026-10-05）：底板取"画布 +22"的抬升面（与 --neu-b1-surface
+       同源的深蓝灰）；斜向高光换成极弱的一抹白；投影换成纯黑。token 说明见亮色 :root。 */
+    /* 🆕 2026-10-06（主人"优化一下导航栏透明度"）：与亮色同批 —— 暗色也**更通透**一档：
+       底板 0.62/0.46 → **0.48/0.32**（深蓝底板更透、背后内容更可见），
+       描边 0.14 → 0.16（更透的底需要一条稍清楚的亮缘才定形）。
+       模糊/饱和走共享的 --nav-glass-blur（亮色那份已 22 → 28px）。 */
+    --nav-glass-bg: linear-gradient(180deg, rgba(64, 76, 96, 0.48) 0%, rgba(36, 45, 60, 0.32) 100%);
+    --nav-glass-sheen: linear-gradient(115deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.04) 38%, rgba(255, 255, 255, 0) 60%);
+    --nav-glass-border: rgba(255, 255, 255, 0.16);
+    --nav-glass-shadow:
+      0 18px 44px rgba(0, 0, 0, 0.55),
+      0 4px 12px rgba(0, 0, 0, 0.40),
+      inset 0 1px 0 rgba(255, 255, 255, 0.10),
+      inset 0 -1px 1px rgba(0, 0, 0, 0.35);
+    --nav-glass-shadow-top:
+      0 10px 26px rgba(0, 0, 0, 0.42),
+      0 3px 8px rgba(0, 0, 0, 0.30),
+      inset 0 1px 0 rgba(255, 255, 255, 0.10),
+      inset 0 -1px 1px rgba(0, 0, 0, 0.35);
+    --nav-pill-bg: rgba(255, 255, 255, 0.14);
+    --nav-pill-shadow:
+      0 2px 6px rgba(0, 0, 0, 0.40),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.14),
+      inset 0 1px 0 rgba(255, 255, 255, 0.14);
   }
   /* 颜色 token（第一百七十四批 2026-08-25：全站统一 sRGB 色域）
      原为 OKLCH（Chrome 111+/Safari 15.4+），但 Safari 把未声明色彩空间的颜色
@@ -528,35 +600,48 @@
 
   /* === nav === */
   .nav {
-    position: sticky; top: 0; z-index: 100;
-    width: 100%;
-    /* 毛玻璃导航：半透明基底 + 高模糊 + 饱和度补偿。
-       blur 和 saturate 必须写在同一行，拆行声明后者会覆盖前者。
-       桌面端取推荐区间最宽松值：blur 16px（8-16 上限）、saturate 120%（1.15-1.2 上限）、
-       背景透明度 0.70（0.7-0.85 下限 = 最通透且文字可读） */
-    background: rgba(var(--color-paper-rgb), 0.70);
-    /* 性能（移动端）：backdrop-filter 是 sticky 元素的固定开销——每帧 GPU 重
-       合成背景采样。未滚动时 nav 下方只是页面背景（与 nav 自身同色），模糊无
-       视觉价值；只在 .scrolled 态启用模糊（移动端 blur 还降到 10px + 去 saturate）。
-       这是 mobile 主要 CPU/GPU 减负项之一 */
-    backdrop-filter: none;
-    /* 底边线走 --color-nav-line（**不是** --color-rule）：亮色同值、暗色更弱，
-       理由见 :root 里那枚 token 的注释。 */
-    border-bottom: 1px solid var(--color-nav-line);
-    /* 玻璃边缘高光：一条极细的内顶高光，模拟光线打在玻璃上沿 */
-    box-shadow: inset 0 1px 0 var(--color-glass-edge);
-    /* 第一百一十八批（2026-08-21）：移除刷新时的入场动画（nav-enter）—— 主人反馈
-       每次刷新页面看到导航栏从顶上滑下来有些干扰；现在导航栏在页面加载瞬间直接到位
-       第一百五十一批（2026-08-23 主人"刷新页面导航栏闪烁"）：
-       backdrop-filter/背景/阴影在 .scrolled 切换时是突变（none → blur(16px)），
-       刷新恢复滚动位置时 GPU 合成层重建 + 背景采样突变 = 视觉闪烁。
-       加 transition 平滑过渡；首次滚动恢复时也会渐变而非闪变。
-       backdrop-filter 的 transition 在多数浏览器可插值（blur 从 0 渐变）。
-       background/box-shadow 走常规颜色过渡。 */
+    /* 悬浮圆角磨砂玻璃条（2026-10-05 定稿；主人「悬浮圆角磨砂玻璃条好一点」）：
+       居中悬浮、圆角、四周留白 —— 正文从玻璃下滚过。
+       宽度 min(1200px, 100% − 32px)：宽屏 = 1200（与 .nav-inner 同宽，桌面内容位置
+       与旧版一致），窄屏 = 视口 − 32（两侧各留 16px 悬浮缝）。
+       top 与 margin-top 必须同值（都用 max(16px, safe-area-inset-top)），否则元素从
+       "静止位"切到"吸顶位"的瞬间会跳一下。 */
+    position: sticky;
+    top: max(16px, env(safe-area-inset-top));
+    z-index: 100;
+    width: min(1200px, calc(100% - 32px));
+    margin: max(16px, env(safe-area-inset-top)) auto 0;
+    /* 🆕 2026-10-06（主人"电脑版没收缩前改为圆弧胶囊形状"）：**展开态就是全圆角胶囊**
+       （20px → 999px；66 高 ⇒ 33px 端弯），与收缩态同一形状、只大小不同，滚动时是"同形状缩放"。
+       手机端在 @media ≤768px 里覆盖回 16px（那边是近满宽的小圆角条）。 */
+    border-radius: 999px;
+    /* 玻璃材料：斜向高光（上）+ 半透明底板（下），叠在 backdrop 模糊之上 —— 读出
+       "反光 + 通透"的体积感，而不是一块平白。
+       **基础态 = 玻璃恒在场**（fail-safe，2026-10-05"刷新时磨砂玻璃短暂失效"那条修法）：
+       悬浮条压在正文上，模糊随时有视觉价值，不随滚动开关；`.at-top` 只把投影收软，
+       不动模糊。blur 与 saturate 必须同一行（拆行后者覆盖前者）。 */
+    background: var(--nav-glass-sheen), var(--nav-glass-bg);
+    backdrop-filter: var(--nav-glass-blur);
+    -webkit-backdrop-filter: var(--nav-glass-blur);
+    /* 四边玻璃描边（悬浮条用四边，不是底边一条线）；玻璃边缘高光走内顶 inset */
+    border: 1px solid var(--nav-glass-border);
+    box-shadow: var(--nav-glass-shadow);
+    /* 让 GPU 把 nav 单独合成、不每帧重算 */
+    will-change: backdrop-filter;
+    /* 第一百一十八批（2026-08-21）：移除刷新时的入场动画（nav-enter）—— 导航栏在页面
+       加载瞬间直接到位。
+       🗑️ 2026-10-05：`backdrop-filter` **不进这张过渡表**（只过渡 background / box-shadow）。
+       留过渡 = 刷新恢复滚动位置时重新出现 ~300ms 的"渐变糊上去"，那正是主人这次报的
+       "磨砂玻璃短暂失效"（修前实测 17~18 帧、0.58px → 16px）。
+       background 两态同值为 no-op，只为别处改背景时仍有过渡。
+       🆕 2026-10-06（滚动收缩）：**宽 / 圆角进表**，且四个属性**统一 0.4s + 同一条曲线**
+       （原来 box-shadow/background 是 0.3s ease、宽/圆角 0.4s —— 收尾两个时刻对不齐会显得"脏"）。
+       同曲线同长 ⇒ 盒子、投影、圆角一起出发、一起停，观感是一整块在动。 */
     transition:
-      background 0.3s ease,
-      box-shadow 0.3s ease,
-      backdrop-filter 0.3s ease;
+      background 0.4s ease,
+      box-shadow 0.4s cubic-bezier(0.32, 0.72, 0, 1),
+      width 0.4s cubic-bezier(0.32, 0.72, 0, 1),
+      border-radius 0.4s cubic-bezier(0.32, 0.72, 0, 1);
   }
   /* 第一百六十九批（2026-08-25 主人"切换黑夜模式导航栏闪烁"）：
      主题切换瞬间（script.js applyTheme 加 .theme-switching，双 rAF 后移除）——
@@ -611,15 +696,26 @@
   html.theme-switching .album-nav-link::after {
     transition: none;
   }
-  /* 滚动后：背景保持半透明，启用毛玻璃（此时 nav 下方真有内容值得模糊）；
-     用 transform 复合层 + will-change 让 GPU 把 nav 单独合成、不每帧重算 */
-  .nav.scrolled {
-    background: rgba(var(--color-paper-rgb), 0.70);
-    backdrop-filter: blur(16px) saturate(120%);
-    box-shadow:
-      inset 0 1px 0 var(--color-glass-edge),
-      0 1px 12px var(--color-shadow);
-    will-change: backdrop-filter;
+  /* 页面在顶部（script.js 观察到 scrollY ≤ 8 时挂上、离开顶部即撤）：悬浮条"落座"，
+     只把抬升投影收软一档（--nav-glass-shadow-top），**模糊恒在场、不在此摘除**。
+     ⚠️ 玻璃恒在场是刻意的（fail-safe）：这个类**只由 JS 加**、HTML 里从不出现 ⇒ 首绘到
+        JS 到货之间 nav 恒为"玻璃在场"的稳态（投影取更实的 .nav 那档），这正是 2026-10-05
+        修刷新竞态的机制。别把基础 .nav 的 backdrop-filter 改回 none（理由见 .nav 那段
+        与 script.js 的 onScroll）。 */
+  .nav.at-top {
+    box-shadow: var(--nav-glass-shadow-top);
+  }
+  /* 🆕 2026-10-06（主人"当网站往下滑动时，导航栏会收缩"）：滚离顶部后缩成**更小的小胶囊**。
+     只收两样：整条更窄（min 1200 → 880）、内层更矮（64 → 52）；圆角两态同是 999px 胶囊
+     ⇒ 是"同一个胶囊缩小"，不是换形状。只管容器尺寸、**不动字号**（字号一动就是逐帧重排）。
+     与 .at-top 一样**只由 script.js 挂/撤**（HTML 里从不出现）⇒ 刷新落在顶部时首帧即展开态。
+     ⚠️ 触发阈值在 script.js 那段 onScroll（带迟滞：>16 收缩 / >4 展开），别在这里再写死。
+     ⚠️ 手机端另有更窄的一档（@media ≤768px 里），那是移动版悬浮条的正确比例。 */
+  .nav.compact {
+    width: min(880px, calc(100% - 32px));
+  }
+  .nav.compact .nav-inner {
+    height: 52px;
   }
   /* backdrop-filter 降级已移除(2026-08-19 第三批:现代浏览器专属)
      现代浏览器 Chrome 76+/Safari 18+/Firefox 103+ 全支持 backdrop-filter */
@@ -637,15 +733,12 @@
     padding: 0 max(16px, env(safe-area-inset-left)) 0 max(16px, env(safe-area-inset-right));
     display: flex; align-items: center;
     height: clamp(56px, calc(3.125vw + 32px), 64px);
+    /* 🆕 2026-10-06（滚动收缩）：高度平滑 —— .nav.compact .nav-inner 收到 52px */
+    transition: height 0.4s cubic-bezier(0.32, 0.72, 0, 1);
   }
-  /* 滚动后：背景略微加深以保持可读性，但仍保持半透明，
-     让滚动内容继续从玻璃下透出（真正的毛玻璃导航） */
-  .nav.scrolled {
-    background: rgba(var(--color-paper-rgb), 0.70);
-    box-shadow:
-      inset 0 1px 0 var(--color-glass-edge),
-      0 1px 12px var(--color-shadow);
-  }
+  /* 🗑️ 2026-10-05：这里原本还有一条 `.nav.scrolled`（background 与扩散影，内容与基础
+     .nav 逐字相同）。基础态即玻璃态之后它完全冗余，整条删除并入了上面那条。
+     ⚠️ 别再往类选择器上挂"滚动才有"的底板：那是 2026-10-05 那个刷新竞态的结构性来源。 */
 
   .nav-links {
     position: relative;
@@ -660,13 +753,33 @@
     top: 50%;
     height: 48px;
     margin-top: -24px;
-    border-radius: 12px;
-    background: rgba(var(--color-accent-rgb), 0.10);
+    /* 🆕 2026-10-05：滑动的光斑由"accent 淡色块"升级为**玻璃胶囊**（液态玻璃的一部分）——
+       底板走 --nav-pill-bg + 内顶高光/软投影，圆角拉到 999px（48 高 = 满胶囊）。
+       显隐仍只由 opacity 控制（那条 0.2s 别动）。 */
+    border-radius: 999px;
+    background: var(--nav-pill-bg);
+    box-shadow: var(--nav-pill-shadow);
     opacity: 0;
     transform: translateX(0);
+    /* 🔄 2026-10-05（主人"在导航栏的按钮之间移动时，优化一下背景长方形的跟手性，流畅一点"）：
+       时长 **0.35s → 0.22s**，曲线一字不动（还是 .32,.72,0,1）。
+       毛病不在形状在**总时长**：这条缓动起步极快、尾巴极长，光斑在指针停稳之后还要磨掉
+       最后十几像素。实测（1280×800 · 项目→关于 274.8px 一跳 ·
+       `scratch/nav-pill-follow-2026-10-05/curve.js`，同页多候选对照）：
+         0.35s → 60ms 时还剩 67px · 到 95% 167ms · 完全停稳 208ms
+         0.22s → 60ms 时还剩 19.8px · 到 95% 84ms · 完全停稳 108ms
+       连扫四枚（每 80ms 一枚）时的最大滞后：126px → 103px。
+       曲线没换 ⇒ 观感仍是原来那套"起步快、尾巴稳"，只是整体缩了一圈，
+       不会跟抽屉/菜单那些 0.35s 的动效变成两种语言。
+       ⚠️ 试过并否掉的方案：把 transform/width 改成 script.js 里 rAF 逐帧 lerp
+         （与滚动平滑同款）。那段距离它并不比 0.22s 的 CSS 快（95% 分别 100ms / 84ms），
+         却要**回到主线程**上算 —— 本站画布与滚动都在抢主线程，主线程掉帧时 CSS 过渡
+         在合成器上照样走完，rAF 那版会当场卡顿。**别再改回去。**
+       ⚠️ opacity 那 0.2s **不许动**：`HIDE_GRACE_MS = 150` 正是照它取的 3/4（见 script.js，
+         两份各一个，别合并）。它管的是"显隐"，与这里"怎么走"是两件事。 */
     transition:
-      transform 0.35s cubic-bezier(0.32, 0.72, 0, 1),
-      width 0.35s cubic-bezier(0.32, 0.72, 0, 1),
+      transform 0.22s cubic-bezier(0.32, 0.72, 0, 1),
+      width 0.22s cubic-bezier(0.32, 0.72, 0, 1),
       opacity 0.2s ease;
     pointer-events: none;
     will-change: transform, width;
@@ -691,7 +804,7 @@
      （2026-09-23 主人："点击时背景多了一层，和悬浮那层冲突"）。
      原因：悬浮的底色本来就是 .nav-hover-indicator 那枚滑动光斑给的，:active 再往
      链接自己身上加一层同 alpha 的 accent ⇒ 两枚半透明叠加（0.10+0.10 ≈ 0.19），
-     而且盒子形状对不上（链接 padding 盒 8px 圆角 vs 光斑 48px 高 / 12px 圆角），
+     而且盒子形状对不上（链接 padding 盒 8px 圆角 vs 光斑 48px 高 / 999px 胶囊圆角），
      按下瞬间就"多出一块"。⇒ 想让按下有反馈只能改 color（已与 hover 同款），
      **别再把 background 写回 :active**；要按压手感请改光斑本身，别叠第二层。
      同理，.nav-links a 上那条 background 过渡已一并删掉（没有任何状态下再改它了）。
@@ -735,19 +848,24 @@
 
   .nav-actions { display: flex; align-items: center; gap: 12px; flex-shrink: 0; margin-left: auto; position: relative; }
   /* 右侧操作区滑动高亮：与目录同款单光斑方案，跟随月亮按钮平移。
-     圆角/高度/背景与目录 .nav-hover-indicator 完全一致 */
+     圆角/高度/背景与目录 .nav-hover-indicator 完全一致。
+     ⚠️ 时长也必须与目录**同值**（2026-10-05 一起 0.35s → 0.22s）：两枚光斑在同一个导航条里，
+        一个快一个慢会立刻被看出来（理由与实测数据见上面 .nav-hover-indicator 那条）。 */
   .nav-actions-indicator {
     position: absolute; left: 0;
     top: 50%;
     height: 48px;
     margin-top: -24px;
-    border-radius: 12px;
-    background: rgba(var(--color-accent-rgb), 0.10);
+    /* 🆕 2026-10-05：与目录光斑同款玻璃胶囊（--nav-pill-bg/-shadow，圆角 999px），
+       两枚必须**逐字一致**，否则同一个导航条里会出现两种材质。 */
+    border-radius: 999px;
+    background: var(--nav-pill-bg);
+    box-shadow: var(--nav-pill-shadow);
     opacity: 0;
     transform: translateX(0);
     transition:
-      transform 0.35s cubic-bezier(0.32, 0.72, 0, 1),
-      width 0.35s cubic-bezier(0.32, 0.72, 0, 1),
+      transform 0.22s cubic-bezier(0.32, 0.72, 0, 1),
+      width 0.22s cubic-bezier(0.32, 0.72, 0, 1),
       opacity 0.2s ease;
     pointer-events: none;
     will-change: transform, width;
@@ -1024,15 +1142,26 @@
      此处只覆盖 ≤768 时的：hamburger 接管 + nav-links 隐藏 + 桌面主题按钮隐藏 */
   @media (max-width: 768px) {
     body { font-size: 16px; }
-    .nav { width: 100%; }
-    /* 移动端 .scrolled 毛玻璃（性能）：
-       - 去 saturate(120%)：saturate 是昂贵色相滤镜，在 sticky 元素常驻
-         触发 GPU 重采样，对移动 GPU 是双倍开销（相比纯 blur）。
-       - blur 12 → 10px：毛玻璃感保留，移动 GPU blur 开销 ≈ 像素 × 模糊半径。
-       未滚动态继承基线 .nav 的 backdrop-filter: none（不模糊、纯半透色块） */
-    .nav.scrolled {
-      backdrop-filter: blur(10px);
-      backdrop-filter: blur(10px);
+    /* 移动端悬浮玻璃条：两侧留 10px 悬浮缝（桌面 16px），圆角收小一档；毛玻璃走 token
+       覆盖降级（**基础态即玻璃在场**，与桌面同语义）。
+       - 去 saturate：它是昂贵色相滤镜，在 sticky 元素常驻触发 GPU 重采样，对移动 GPU
+         是双倍开销（相比纯 blur）。
+       - blur 22 → 15px：毛玻璃感保留，移动 GPU blur 开销 ≈ 像素 × 模糊半径。
+       ⚠️ 改的是 token（--nav-glass-blur），.nav 的 backdrop-filter / -webkit- 都读它，
+          一处覆盖两处生效。 */
+    :root { --nav-glass-blur: blur(15px) saturate(160%); }
+    .nav {
+      width: calc(100% - 20px);
+      border-radius: 16px;
+    }
+    /* 🆕 2026-10-06（滚动收缩 · 手机档）：收得更狠 —— 两侧各留 48px ⇒ 一排小胶囊；
+       高度 56 → 50（仍容得下 48px 的汉堡 / 主题图标，1px 呼吸）。 */
+    .nav.compact {
+      width: calc(100% - 96px);
+      border-radius: 999px;   /* 手机收缩态同样是胶囊 */
+    }
+    .nav.compact .nav-inner {
+      height: 50px;
     }
     .nav-links { display: none; }
     /* 移动端只留主题切换；语言按钮（链接到 coming-soon）隐藏——它在抽屉里有等价入口 */
@@ -1043,11 +1172,6 @@
     .nav-icon { width: 48px; }
     /* hamburger 接管导航：base 默认 display: none，768 以下改为 flex */
     .hamburger { display: flex; }
-    .nav.scrolled {
-      box-shadow:
-        inset 0 1px 0 var(--color-glass-edge),
-        0 1px 8px var(--color-shadow);
-    }
     .nav-icon:hover,
     .nav-icon:active { color: var(--color-accent); }
     /* hamburger 触摸反馈：scale 0.92 模拟按压（桌面悬停只换色，触摸要"按下去"的手感） */

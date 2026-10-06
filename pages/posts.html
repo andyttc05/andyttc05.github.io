@@ -148,7 +148,7 @@
 <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg" data-page-node-id="tzXZ28pG07DSSTTGXGel3i">
 <!-- 全屏加载页样式（第一百四十六批）：三个页面共用 -->
 <link rel="stylesheet" href="../assets/css/loader.css?v=5ce8d862e9" data-page-node-id="KT6M7Ib9CRYz5zRtCxjeSH">
-<link rel="stylesheet" href="../assets/css/style.css?v=819b5a15bf" data-page-node-id="HHtZAH2mOfUB4mDg1WL2dK">
+<link rel="stylesheet" href="../assets/css/style.css?v=704ebf50fa" data-page-node-id="HHtZAH2mOfUB4mDg1WL2dK">
 <!-- 灯箱引擎（全站唯一一套）：与相册页引同一对文件。它原来是内联在本页的，
      2026-09-21 主人「相册页点图浏览的引擎和动态页用同一套」时抽了出去 ——
      引擎本体见 assets/css/lightbox.css + assets/js/lightbox.js。 -->
@@ -437,8 +437,10 @@
    只动内层图片 transform —— GPU 合成、不触发 layout；父格 overflow:hidden
    把放大后的图裁回圆角框，不影响相邻格与整体布局。
    2026-09-21：参数抽到 style.css 的 --zoom-scale / --zoom-in / --zoom-out，
-   与相簿封面、单册照片墙共用同一组值（数档从 1.05 不变，改的是节奏：
-   进 0.6s 铺开、出 0.4s 收回，去掉原来进出同 0.5s 的"平均感"）。
+   与相簿封面、单册照片墙共用同一组值。
+   ⚠️ 具体数档**不要在这里复述**——本节原来写着"进 0.6s 铺开、出 0.4s 收回"，
+      09-27 改成 0.5/0.5 之后那句就成了错的第二真相源（10-05 出又变 0.4s，更容易蒙对一半）。
+      要看当前值只认 style.css :root 那三枚 token。
    原 hover 为整格 filter 增亮 → 按主人要求改为图片微放大动画。
    hover:hover 门控：触屏无悬停态，不产生"点一下卡在放大"的残留。 */
 .dy-img > img {
@@ -799,7 +801,7 @@
   <script id="canvas_nest" defer="defer" opacity="0.6" zIndex="-1" count="99" mobile="true" src="../assets/js/canvas-nest.js?v=b43ad40710"></script>
   <script id="fluttering_ribbon" defer="defer" src="../assets/js/canvas-ribbons.js?v=7ab9498a51"></script>
   <script src="../assets/js/loader.js?v=e21ce9cd02" defer></script>
-  <script src="../assets/js/script.js?v=b6a6e7d36e" defer></script>
+  <script src="../assets/js/script.js?v=81054daa4f" defer></script>
   <!-- 灯箱引擎本体（与相册页同一份）。defer ⇒ 在 DOMContentLoaded 之前跑完，
        所以本页尾部的"点图开灯箱"挂在 DOMContentLoaded 上是安全的。 -->
   <script src="../assets/js/lightbox.js?v=2ee15a0ba0" defer></script>

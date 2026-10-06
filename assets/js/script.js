@@ -770,12 +770,52 @@
       }
     })();
     var ticking = false;
+    var navInnerEl = navEl ? navEl.querySelector('.nav-inner') : null;
+    /* 首帧落位：刷新恢复滚动位置后的**第一次** onScroll 不加过渡 —— 导航瞬时落到正确形态。
+       实测（scratch/nav-compact-flow-2026-10-06/probe7.mjs）：不关过渡时，刷新在滚动位会让
+       nav 从 1200 自己缩到 880（~300ms），"加载完自己动一下" = 观感上的不流畅。首帧关过渡
+       ⇒ 一次到位，之后照常平滑。 */
+    var navFirst = true;
     function onScroll() {
       if (ticking) return;
       ticking = true;
       requestAnimationFrame(function() {
-        if (window.scrollY > 8) { navEl.classList.add('scrolled'); }
-        else { navEl.classList.remove('scrolled'); }
+        /* 🔄 2026-10-05（主人"当导航栏背面有文字时进行刷新，背后文字在刷新时磨砂玻璃
+           效果短暂失效"）：导航基础态改为**玻璃恒在场**（CSS 的 .nav）。`.at-top`
+           （加 = 回到顶部）如今只把悬浮投影收软一档（.nav.at-top 的
+           --nav-glass-shadow-top），**不再开关模糊** —— 悬浮玻璃条，模糊随时有
+           视觉价值。
+           为什么"基础态 = 玻璃"必须成立：本文件是 defer（150KB），浏览器还原滚动位置
+           发生在那之前 ⇒ 若基础态"不模糊"，刷新后的头几帧 nav 会裸露背后正文；等本文件
+           跑起来再补类还叠着渐变。基础态恒为玻璃后，"算错"的代价降到「顶部多带
+           几帧更实的投影」，看不见。
+           🆕 2026-10-06：阈值改成**迟滞**（收缩门槛 >16 / 展开门槛 >4）—— 滚动或指针停在
+           阈值附近时，单阈值会让导航反复一收一放；把两个门槛拉开就不抖了。
+           ⚠️ 别把这段改成"只在 scroll 事件里同步"（去掉 rAF 节流）：这里顺手还要写
+             进度条 scaleX，每帧两次 layout 不值得 —— 首绘前的兜底由 CSS 的默认值承担，
+             本函数只负责"离开顶部/回到顶部"。 */
+        var scrolled = navEl.classList.contains('compact')
+          ? window.scrollY > 4      /* 已收缩：回得更接近顶部才展开（迟滞下沿） */
+          : window.scrollY > 16;    /* 未收缩：滚出去一点才收缩（迟滞上沿） */
+        if (navFirst) {
+          navEl.style.transition = 'none';
+          if (navInnerEl) navInnerEl.style.transition = 'none';
+        }
+        if (scrolled) {
+          navEl.classList.remove('at-top');
+          navEl.classList.add('compact');      /* 🆕 2026-10-06：滚离顶部 → 缩成小胶囊（见 style.css .nav.compact） */
+        } else {
+          navEl.classList.add('at-top');
+          navEl.classList.remove('compact');
+        }
+        if (navFirst) {
+          navFirst = false;
+          void navEl.offsetWidth;              /* 提交"无过渡"这一帧，再于下一帧恢复过渡 */
+          requestAnimationFrame(function () {
+            navEl.style.transition = '';
+            if (navInnerEl) navInnerEl.style.transition = '';
+          });
+        }
         /* 顶部滑动进度条：scaleX(0→1)，分母 = 可滚动总高度（文档高 - 视口高） */
         if (scrollProgressEl) {
           var max = document.documentElement.scrollHeight - window.innerHeight;
