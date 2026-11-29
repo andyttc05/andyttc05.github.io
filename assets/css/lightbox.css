@@ -112,7 +112,9 @@ body.dy-lb-open { overflow: hidden; }
   opacity: 0;
   /* 藏着的箭头**不吃点击** —— 不然画面左右边缘那两小块"看着是空白"的地方
      点下去会翻页而不是关箱（主人要的是"点空白就关"）。鼠标进感应带 ⇒ 显形 + 恢复可点；
-     键盘用 :focus-visible 显形；触摸端在下面的 (hover: none) 里常驻可点。 */
+     键盘用 :focus-visible 显形。
+     🔴 手机 / 平板（`hover: none`）**不出箭头**（主人 2026-11-29 原话「左右箭头手机上不用显示，
+        电脑上有就行」）⇒ 那边就是 opacity 0 + pointer-events none，翻页只走横滑与底部预览带。 */
   pointer-events: none;
   transition: opacity .2s cubic-bezier(.4,0,.2,1), color .18s ease;
 }
@@ -240,20 +242,6 @@ body.dy-lb-open { overflow: hidden; }
 
   .dy-lb-prev { left: 10px; }
   .dy-lb-next { right: 10px; }
-}
-
-/* 没有 hover 的设备（手机 / 平板 / 触屏笔电）：箭头**常驻可见**，只是压得很淡。
-   这边没有"指针进感应带"这回事（触摸没有 hover），若照桌面那样藏起来，
-   用户根本不知道能翻页 —— 主人要的「discoverable controls」就是这一条。
-   命中盒收到 46（桌面 56）：手指够得着，overlay 在照片边缘上占的地儿也小一圈。 */
-@media (hover: none) {
-  .dy-lb-arrow { width: 46px; height: 46px; opacity: .55; pointer-events: auto; }
-  .dy-lb-arrow svg { width: 26px; height: 26px; }
-  .dy-lb-prev { left: max(2px, env(safe-area-inset-left)); }
-  .dy-lb-next { right: max(2px, env(safe-area-inset-right)); }
-  .dy-lb.is-open .dy-lb-arrow { opacity: .55; }
-  .dy-lb.is-open .dy-lb-arrow:active { opacity: 1; }
-  .dy-lb.is-open .dy-lb-arrow[disabled] { opacity: .14; }
 }
 
 @media (hover: none) and (pointer: coarse) and (orientation: landscape) {

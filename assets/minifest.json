@@ -18,8 +18,8 @@
     },
     "assets/css/lightbox.css": {
       "out": "assets/css/lightbox.min.css",
-      "srcHash": "38d32291ec606dad",
-      "outHash": "da56253d8d2d42a3"
+      "srcHash": "434ff19b2844706f",
+      "outHash": "bd86a5c530046a68"
     },
     "assets/css/home-fluid.css": {
       "out": "assets/css/home-fluid.min.css",
