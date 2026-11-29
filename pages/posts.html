@@ -1,37 +1,22 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-scroll="native" data-page-node-id="0qO5eAcnrcKdhoqT78CyD4">
-<!-- 滚动触感（2026-09-21 主人"网页滑动手感调回和普通页面的滑动手感一样"）：本页写
-     data-scroll="native" —— 退回浏览器原生滚动，script.js 那套自研滚轮平滑整体让位。
-     历史：09-07 曾在子页面写它，09-14 主人要"所有页面都使用首页的滑动触感"撤销过一次，
-     09-21 再统一收回原生；该属性始终是引擎的逃生开关（写了它引擎直接 return）。
-     灯箱开着时靠 body.dy-lb-open 的 overflow:hidden 钉死页面（原生输入它挡得住）；
-     lightbox.js 里那两处 window.__wheelLock 随之变成空调用，有 if 守卫，不必改。 -->
-<head data-page-node-id="p4DWBPmlzUfJjEJHTSniKR">
-<meta charset="UTF-8" data-page-node-id="IFkSz2HYbvBTd68x7B3rH9">
+<html lang="zh-CN" data-scroll="native">
+
+<head>
+<meta charset="UTF-8">
 <meta name="color-scheme" content="light dark">
-<meta name="viewport" content="width=device-width, initial-scale=1.0" data-page-node-id="E05y3sH8pVzxQukNpVwOfD">
-<meta name="description" content="动态，时雨时猫的记录，雨落下的每一个瞬间" data-page-node-id="cYFWgVbsctEcAITv9fXYsk">
-<meta name="theme-color" content="#ffffff" data-page-node-id="qbPp5toAwE72xHJMYlZMwU">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="动态，时雨时猫的记录，雨落下的每一个瞬间">
+<meta name="theme-color" content="#ffffff">
+<link rel="canonical" href="https://andyttc05.github.io/pages/posts.html">
 <title>动态 — rain.meow</title>
-<!-- 导航观感三件套（2026-09-13 主人"参考 tblog.mmzhiku.xyz，优化加载体验与闪烁"）
-     ① html 底色内联在 head：style.css 到达前也不会白闪（深色用户不再先白一下）；
-        ⚠️ 2026-09-26：亮色串 #ffffff → #f5f5f7。它必须等于 style.css 的 `--color-canvas`
-        （画布），**不是** --color-paper —— 两边不同值就会先闪一下 10 级的白。
-     ② 站内导航判据：从站内某页点进来（referrer 同源，或用会话标记 rm-visited
-        兜底）时给 <html> 加 .nav-instant，
-        全屏加载页连第一帧都不画（display:none 见 ../assets/css/loader.css），
-        加载页只留给会话的第一次进入做品牌落地；
-     ③ speculationrules：悬停站内链接即预取下一页，点击时文档已在 HTTP 缓存里。
-     三者都是渐进增强 —— 不支持的浏览器原样走老行为。 -->
+
 <style>
-  /* color-scheme 写在这里（与 style.css 那两条同值）：它决定**浏览器自己**画的那层底色 ——
-     刷新时 style.css 还没到货的那一帧、以及滚动越界的区域都吃它。style.css 里那两条要等
-     CSS 到货才生效，刷新时来不及 ⇒ 深色用户在浅色系统下会先闪一下白。 */
+
   html { background: #eef3fb; color-scheme: light; }
   html.theme-dark { background: #131a26; color-scheme: dark; }
 </style>
 <style id="early-vt">
-/* early-vt: 跨文档过渡的动画定义提前到 head（改这 7 行要连 style.css 一起看）*/
+
 @view-transition { navigation: auto; }
 ::view-transition-group(root) { background: var(--color-canvas, #eef3fb); }
 ::view-transition-old(root) { animation: nav-vt-out 450ms ease both; }
@@ -44,9 +29,7 @@
   (function () {
     var de = document.documentElement;
     var internal = false;
-    /* ① 主判据 referrer 同源 = 从站内某页点进来。不依赖任何存储、同步可读 ——
-       实测 sessionStorage 在本页 head 里偶发取不到（12 次里 2 次抛错），
-       所以存储只当兜底，不当主判据。 */
+
     try {
       if (document.referrer) {
         var a = document.createElement('a');
@@ -54,59 +37,28 @@
         internal = a.origin === location.origin;
       }
     } catch (e) {}
-    /* ② 本次会话已经看过至少一页：referrer 被策略剥掉（外部 no-referrer 等）时兜底 */
+
     try {
       if (sessionStorage.getItem('rm-visited') === '1') internal = true;
       else if (!document.prerendering) sessionStorage.setItem('rm-visited', '1');
     } catch (e) {}
-    /* ②b 存储兜底（2026-09-27）：上面 ② 在 Safari 会整段失效（sessionStorage 在本页 head 里
-       偶发抛错，本仓实测 12 次里 2 次），而 ① 对"地址栏重新回车 / 无 referrer 的自站再进"
-       也拿不到 —— 两条一起失效时，站内的一跳会被判成"外来首次访问"：加载页上来、入场重播
-       （主人「刷新时任何情况都强制有个白色底的加载动画 / 还在闪」）。
-       会话 Cookie 不跟着抛，且 Safari 封的是第三方 Cookie、第一方照常读写。
-       不设 Max-Age ⇒ 会话级，语义与 ② 一致（加载页只留给"会话的第一次进入"做品牌落地）。
-       ⚠️ 它比 sessionStorage 宽一档（同浏览器会话的**新标签页**也算"已看过"）—— 这是刻意的：
-       加载页是"会话的第一次进入"的语汇，不是"每个标签页的第一次"。 */
+
     try {
       if (/(?:^|;\s*)rm-visited=1/.test(document.cookie)) internal = true;
       else if (!document.prerendering) document.cookie = 'rm-visited=1; path=/; SameSite=Lax';
     } catch (e) {}
-    /* ③ 跨文档过渡会「拍快照」的那一跳才需要把入场载体钉在终态（快照得拍到完整页）。
-       刷新**没有**过渡 ⇒ 钉了只会让首屏先画一帧完整页、下一帧又回退到入场初始态重播
-       —— 主人 2026-09-27「主页刷新时闪了一下 / 好奇怪」。所以钉子改由 `.nav-vt` 控制，刷新不给。
-       ⚠️ `.nav-instant` 本身不能省：loader.css 靠它连第一帧都不画加载页。 */
+
     var navType = '';
     try { var ne = performance.getEntriesByType('navigation')[0]; navType = ne ? ne.type : ''; } catch (e) {}
-    /* 刷新一律按"站内"处理，不看 referrer / sessionStorage —— 刷新不可能是"外来首次访问"。
-       严格隐私（referrer 被剥 + sessionStorage 不可用）下原先会判成外来 ⇒ 走冷加载那条路：
-       入场重播（新页首帧是空页）+ 幕布可能上来把入场开头吃掉 ——
-       主人 2026-09-27「还是 safari 有问题 / 主页刷新登场动画会被吞」。 */
+
     if (navType === 'reload') internal = true;
     if (internal) {
       de.classList.add('nav-instant');
       if (navType !== 'reload') de.classList.add('nav-vt');
-      /* 刷新：不重播「到达」那套**家具**入场，巨字则与"到达"共用同一套逐字弹出。
-         第十九轮（2026-09-28）主人：「从其他页切换到主页，动画正常，但在主页 command+R /
-         点击 rain.meow 刷新页面，"时雨时猫"登场动画好奇怪」⇒ 撤掉刷新专用的"巨字原地
-         逐字上浮 10px"，巨字回到 `hero-char-pop`（下面那条宽守卫 + style.css 的 .nav-reload 段）。
-         ⚠️ 刷新**没有**「到达」那 450ms 交叉淡化 ⇒ 首帧就是"标题还没弹出"的一页，随后
-            0.1~0.7s 里逐字长齐 —— 这正是主人点名的"正常"那一套；别再给刷新加遮盖 / 可见
-            起点 / 缩放（style.css 里列了五种退过的写法，改前先读）。
-         ⚠️ 家具（文字 / 立绘 / CTA）另论：自第十八轮起**首帧即终态**，不许 opacity 从 0 起 ——
-            否则就是主人 2026-09-27 说的「页面刷新还是有闪烁」（实测空页 100~170ms + 重建
-            ~600ms：把正在看的完整页切成空页再长回来）。所以这一跳唯一会变的就是标题。
-         ⚠️ 只掐刷新这一条：`.nav-vt`（快照态）与冷加载那条路一个字不动。 */
+
       else de.classList.add('nav-reload');
     }
-    /* ③ 跨文档过渡的「快照已拍」信号 —— **必须挂在 main 的 head 里**，不能留给 loader.js。
-       loader.js 是 `defer`，而 pagereveal 有时比 defer 脚本还早到（2026-09-27 实测新文档
-       +4~23ms 都有），事件先到就永远收不到 ⇒ 只好退回 setTimeout(open, 350) 兜底；那 350ms 里
-       页面停在快照态（入场载体全被压在终态，看着「已经完工」），随后整体回退重播入场
-       —— 观感就是主人说的「切换页面时开场动画会有点卡顿」。实测 HEAD 站内点击 20 跳里
-       5 跳（25%）中招，且目标页越轻越容易中。所以由本块（在样式表之前、全站逐字节相同）
-       先接住，loader.js 的 navGate 优先读 window.__rmNavVT。
-       ⚠️ 值与 `open()` 的判据同源：null = 本次没起过渡（刷新/被跳过）⇒ 立即开闸。
-       ⚠️ 本块受 tools/stamp.mjs 的 SNIPPET 检查（各页必须逐字节一致），改一处就要全站改。 */
+
     window.addEventListener('pagereveal', function (e) {
       window.__rmNavVT = (e && e.viewTransition) || null;
     });
@@ -116,8 +68,9 @@
 {"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}
 </script>
 <script>
-  /* 首屏防闪烁（与首页同款）：localStorage + matchMedia，现代浏览器专属 */
-  var saved = localStorage.getItem('rainmeow-theme');
+
+  var saved;
+  try { saved = localStorage.getItem('rainmeow-theme'); } catch {}
   var dark = saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.classList.toggle('theme-dark', dark);
   document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#131a26' : '#ffffff');
@@ -127,7 +80,7 @@
   .icon-moon { display: block; }
   .theme-dark .icon-sun { display: block; }
   .theme-dark .icon-moon { display: none; }
-  /* 加载页关键定位（第一百四十五批）：先于 loader.css 就位 —— 首帧即全屏覆盖 + 主题底色 */
+
   #pageLoader {
     position: fixed; inset: 0; z-index: 9999;
     display: grid; place-items: center;
@@ -139,93 +92,59 @@
     color: var(--color-ink, #e8edf3);
   }
 </style>
-<link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/fonts/ibm-plex-serif-400-normal.latin.woff2" data-page-node-id="NLmhu38PNUwQKVngJenFTp">
-<link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/fonts/ibm-plex-serif-700-italic.latin.woff2" data-page-node-id="j16w5KpSKApMianNqt0f7t">
-<link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/fonts/ibm-plex-sans-400-normal.latin.woff2" data-page-node-id="dzOtL5NkPZOkuYiRP6Ge5c">
-<link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/fonts/ibm-plex-mono-400-normal.latin.woff2" data-page-node-id="UFNlyLOZmCnmL9leCPVQ9X">
-<!-- 本地自托管字体（第一百四十八批 2026-08-22）：woff2 本地化，中文走系统字体回退 -->
-<link rel="stylesheet" href="../assets/css/fonts.css?v=1aa8a077dd" data-page-node-id="VLJXUTiVYBNuunTAbZizGF">
-<link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg" data-page-node-id="tzXZ28pG07DSSTTGXGel3i">
-<!-- 全屏加载页样式（第一百四十六批）：三个页面共用 -->
-<link rel="stylesheet" href="../assets/css/loader.css?v=5ce8d862e9" data-page-node-id="KT6M7Ib9CRYz5zRtCxjeSH">
-<link rel="stylesheet" href="../assets/css/style.css?v=704ebf50fa" data-page-node-id="HHtZAH2mOfUB4mDg1WL2dK">
-<!-- 灯箱引擎（全站唯一一套）：与相册页引同一对文件。它原来是内联在本页的，
-     2026-09-21 主人「相册页点图浏览的引擎和动态页用同一套」时抽了出去 ——
-     引擎本体见 assets/css/lightbox.css + assets/js/lightbox.js。 -->
-<link rel="stylesheet" href="../assets/css/lightbox.css?v=4949e82880">
-<!-- 内容数据：必须是**阻塞式** <script src>，不要改回 JS 动态插（v11，2026-09-13）；
-     而且要放在 **<head>** 里（2026-09-15 修）——
-     跨文档 View Transition 的新页快照在 pagereveal 抓（实测 ≈ 文档创建后 40~90ms），
-     而数据脚本挂在正文第 875 行时，解析器**正好停在它那一次网络往返上**：
-     线上实测快照只有页头，reveal 高度 462 / 落定 1536（30%），内容流随后"啪"地冒出来。
-     移到 head ⇒ 预加载扫描器让它与 CSS 并行取回，解析器不再停在半空页面上等。
-     同 150ms 延迟实测：462/1536（0 条）→ **1536/1536（1 条）**，3/3。
-     数据 ~2KB，值得。 -->
-<script src="../assets/data/posts.js?v=432d1e22a3"></script>
-<!-- v11（2026-09-13）：灯箱换回自绘单图容器，Swiper 的 CSS/JS 与 vendor 目录一并移除 -->
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/fonts/ibm-plex-serif-400-normal.latin.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/fonts/ibm-plex-serif-700-italic.latin.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/fonts/ibm-plex-sans-400-normal.latin.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/fonts/ibm-plex-mono-400-normal.latin.woff2">
 
+<link rel="stylesheet" href="../assets/css/fonts.min.css?v=df3fe59c4c">
+<link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg">
+<link rel="manifest" href="../manifest.json">
+<link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
+
+<link rel="stylesheet" href="../assets/css/loader.min.css?v=41f1452c92">
+<link rel="stylesheet" href="../assets/css/style.min.css?v=21197c2ae7">
+
+<link rel="stylesheet" href="../assets/css/lightbox.min.css?v=a53389974c">
+
+<script src="../assets/data/posts.js?v=432d1e22a3"></script>
 
 <style>
-/* ================================================================
-   动态页 v9 · 朋友圈实用版（2026-09-06 移植）
-   参考微信朋友圈：无头像、朋友圈标准图片网格（单图 4:3 / 2+ 统一 1:1
-   宫格 3=左大右二）、日期分组头（8月30日 + 周日）+ 每条仅时刻。
-   v9.5：右栏 = 文字月份目录（原索引）+ 单一迷你月历，跟随
-   正在阅读的月份切换（不再每月堆一张）。
-   v9.6（本版，2026-09-16）：右栏排版精修（并排 demo 里选中的 V2）+ 点目录的
-   切换动画（自绘缓动滚动 / 落地入场 / 月历换月交叉淡入）。
-   配色全部继承站内 tokens；类名 dy- 前缀防冲突。
-   ================================================================ */
 
-/* ---- 内容容器：整宽（与导航栏同宽 1200）---- */
 .dy-feed {
   width: 100%;
-  /* 底部留白（2026-09-16 主人「下滑到最低，底部的空白空间太多了，参考关于页」）：
-     原 clamp(72px, 11vw, 128px) 是本站最大的一档页尾留白，量下来比「关于」页多出
-     48px 一整档（1440:128 vs 80 / 920:101 vs 55.2 / 390:72 vs 40），滚到底会看到
-     一条明显空带。现直接取「关于」页尾的同一组值 —— .about-bento-contact 的
-     bottom padding 就是 clamp(48px, 6vw, 80px)，≤768px 另设 40px；
-     本页照抄这两个数，三个视口逐像素对齐（见 @media (max-width:768px) 内的同款覆盖）。
-     ⚠️ 但"照抄数字"不等于"照抄观感"：本条目的块内 padding-bottom 是 34px（关于页卡片只有 30），
-        所以 80 + 34 = **114px** 落地墨迹到页底，而关于页是 30 + 80 = 111px ——
-        数值刻意再收一档（clamp 上界 80 → 56），落地墨迹 34 + 56 = **90px**，
-        比关于页略紧、比原来 162px 少 72px。判据用**墨迹**量（scratch/posts-blank/ink.js），
-        不要拿 CSS 数字跟关于页比。
-     顶部留白不动：它只对首屏标题区负责。
-     ⚠️ 2026-09-21 起下面这条 padding-bottom **已被全站页尾那一档接管**：
-       style.css 的 `main.about-main > :last-child { padding-bottom: var(--tail) }`
-       （0,2,1）压过本条的 (0,1,0)，所以实际落地值 = --tail（1440 下 56 / 1280 下 51.2 / 390 下 36），
-       不再是这里写的 clamp(40px, 4.5vw, 56px)。留着它是为了"顶部的 10~18px"那一段；
-       改页尾请改 --tail，别改这里。 */
+
   padding: clamp(10px, 1.6vw, 18px) 0 clamp(40px, 4.5vw, 56px);
 }
 
-/* ---- 两栏：左内容流 + 右月历（桌面 ≥920px；窄屏收一列） ---- */
 .dy-layout {
+  --dy-date-w: clamp(96px, 9vw, 130px);
+  --dy-index-w: clamp(150px, 13.5vw, 190px);
+  --dy-gap: clamp(36px, 6vw, 88px);
+  --dy-day-gap: clamp(40px, 5vw, 56px);
+  --dy-stick: calc(var(--header-h) + 12px);
+
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(150px, 13.5vw, 190px);
-  gap: clamp(36px, 6vw, 88px);
+  grid-template-columns:
+    var(--dy-date-w) minmax(0, 1fr) calc(var(--dy-index-w) + var(--dy-gap));
+  column-gap: 0;
   align-items: start;
 }
 
-/* 右栏 sticky 索引（v9.5）：文字月份目录（原索引内容）+ 单一当前月迷你日历
-   v9.6 排版精修（2026-09-16，主人「优化一下动态页面右边目录的排版」，
-   三版并排 demo 里选了 V2「精修」）—— 结构一个字没动，只动节奏与层级：
-     · 年号 32 → 24px：原来它在 190px 的栏里是**最大**的东西，读起来像一节的
-       标题在跟正文抢，而它其实只是个年份标签；
-     · 月行 25 → 30px（padding 8px）：13px 的字挤在 25px 行里 + .08em 额外字距，
-       整列偏"飘"；字距收到 .05em、行高给到 30 ⇒ 一列读下来有节拍；
-     · 月名与条数之间补一条**点线 leader**（`.dy-ml-lead`）—— 原来条数孤零零
-       贴在 190px 的最右，和月名隔着 100px 空气，两个数字谁属谁要靠猜；
-     · 月历与目录之间加 hairline 分区 + 字号 10 → 11px：日历原来像是掉在
-       目录底下的碎片，现在是有分隔的第二块。 */
+@media (min-width: 921px) and (max-width: 1120px) {
+  .dy-layout { --dy-gap: clamp(32px, 3vw, 48px); }
+}
+
 .dy-side {
-  position: sticky; top: clamp(78px, 12vh, 116px);
+
+  position: sticky; top: var(--dy-side-top, 50vh);
+  grid-column: 3;
   min-width: 0;
+
+  padding-left: var(--dy-gap);
 }
 .dy-idx { display: flex; flex-direction: column; }
 
-/* 年份头：衬线年号 + hairline 收边（月份目录的 TOC 骨架，同 v9.3） */
 .dy-idx-year {
   margin: 0 0 12px;
   font: 600 clamp(20px, 1.9vw, 24px)/1 var(--font-head);
@@ -237,7 +156,6 @@
   height: 1px; background: var(--color-rule);
 }
 
-/* 文字月份目录（原本索引：圆点 + 月名 + 点线 + 条数；当前月 accent 实心点） */
 .dy-ml { display: flex; flex-direction: column; }
 .dy-ml-row {
   display: flex; align-items: center; gap: 10px;
@@ -263,8 +181,7 @@
   opacity: 1; background: var(--color-accent);
   transform: scale(1.12); box-shadow: 0 0 0 3.5px rgba(var(--color-accent-rgb), .13);
 }
-/* 点线 leader：用站内 hairline 的密度（2px 墨 / 4px 空），把月名与条数连起来。
-   flex:1 + min-width 是必须的 —— 否则月名一长（「十一月」）这条线会被压成 0。 */
+
 .dy-ml-lead {
   flex: 1 1 8px; min-width: 8px; height: 1px; align-self: center;
   background-image: repeating-linear-gradient(90deg,
@@ -279,16 +196,13 @@
 .dy-ml-row.is-active .dy-ml-n,
 .dy-ml-row:hover .dy-ml-n { color: var(--color-accent); }
 
-/* 单一迷你月历：跟随正在阅读的月份切换（不再每月一张堆叠）
-   v9.6：与目录之间加 hairline 分区，字号 10 → 11px。
-   ⚠️ 换月动画（`.is-swap`）挂的是 `.dy-cal-head` / `.dy-cal-grid` 两个子元素，
-      不是 `.dy-cal` 本身 —— border-top 若跟着淡入淡出，每次换月都会闪一下边。 */
 .dy-cal { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--color-rule); }
+
 .dy-cal-head, .dy-cal-grid {
-  transition: opacity .18s ease, transform .18s ease;
+  transition: opacity .18s ease;
 }
 .dy-cal.is-swap .dy-cal-head,
-.dy-cal.is-swap .dy-cal-grid { opacity: 0; transform: translateY(5px); }
+.dy-cal.is-swap .dy-cal-grid { opacity: 0; }
 .dy-cal-head {
   display: flex; align-items: baseline; gap: 6px;
   margin: 0 0 10px;
@@ -304,83 +218,82 @@
   font: 500 11px/1 var(--font-body); color: var(--color-muted); opacity: .4;
   font-variant-numeric: tabular-nums;
 }
-/* 有记的日子：accent 浅底 + accent 数字（深浅主题通吃） */
+
 .dy-cal-d.has {
+  padding: 0; border: 0;
   opacity: 1; color: var(--color-accent); cursor: pointer;
   background: rgba(var(--color-accent-rgb), .13);
   font-weight: 700;
   transition: transform .16s ease, background .16s ease;
 }
 .dy-cal-d.has:hover { background: rgba(var(--color-accent-rgb), .24); transform: scale(1.12); }
-/* ⚠️ 2026-09-17：这一行**曾经**被 margin-top:auto 推到右栏列的底部，想让"两栏在页尾
-   同时收笔"（24e9465）。主人当场指出「"共 12 条动态"跑错地方了」—— 推到列底之后，
-   滚到底看到的是索引栏钉在视口上端、计数那行孤零零浮在页底，离日历 300px，
-   读起来像走丢了。已恢复：就贴着日历下面（margin-top: 18px）。
-   ⇒ 右栏页尾那块空另有原因（sticky 索引栏只有 410px 高），别再用"挪页脚"去补。 */
+
 .dy-side-foot { margin-top: 18px; font: 11.5px/1.6 var(--font-body); color: var(--color-muted); letter-spacing: .06em; }
 .dy-side-foot b { font-weight: 600; color: var(--color-ink); font-variant-numeric: tabular-nums; }
 
-.dy-stream { min-width: 0; width: 100%; }
+.dy-stream {
 
-/* v9.10 · 版式 A（博客/公众号式）：桌面左栏内图文统一居中阅读栏 680px ——
-   日期头 / 正文 / 图片墙在栏内同宽、零缝隙；栏两侧留白左右对称（页面留白，
-   不是"图旁边空一块"）。右栏月历仍在容器右缘。
-   教训来源：v9.8 620 居中限栏 + v9.9 整宽 900 而图墙 560 —— 文字与图墙不同宽，
-   无论靠左/居中，墙两侧必有一块悬空；A 解法是让文字和图墙共用同一 680 栏。 */
-@media (min-width: 921px) {
-  /* v9.10b：流栏默认 stretch（去掉居中）→ 左缘贴轨道起点，
-     与导航栏内容左缘（.nav-inner padding 16 内侧）精确对齐；
-     右栏日历仍贴容器右缘。留白只出现在 流栏右侧 → 日历 之间。 */
-  .dy-stream { max-width: 680px; }
+  grid-column: 1 / 3;
+  min-width: 0; width: 100%;
 }
 
-/* ---- 日期分组头 ---- */
 .dy-day {
-  display: flex; align-items: baseline; gap: 10px;
-  margin: clamp(38px, 5vw, 54px) 0 clamp(8px, 1vw, 12px);
+  display: grid;
+  grid-template-columns: var(--dy-date-w) minmax(0, 1fr);
+  align-items: start;
+  scroll-margin-top: var(--dy-stick);
 }
-/* 首个日期组与右栏索引齐顶（仅桌面双栏）：.dy-list 首子其实是隐藏的空态 <p>，
-   :first-child 匹配不到 → 用 :first-of-type；移动单栏保留组间呼吸 */
-@media (min-width: 921px) {
-  .dy-day:first-child, .dy-day:first-of-type { margin-top: 0; }
+.dy-day-head {
+
+  grid-column: 1; grid-row: 1;
+  align-self: start;
+  padding-top: clamp(7px, .62vw, 9px);
 }
+.dy-day-head-in {
+  display: flex; flex-direction: column; gap: 4px;
+}
+.dy-day-body {
+  grid-column: 2; grid-row: 1;
+  min-width: 0;
+  max-width: 680px;
+  padding-bottom: var(--dy-day-gap);
+}
+
 .dy-day-label {
-  flex-shrink: 0;
-  font: 600 clamp(17px, 1.9vw, 20px)/1 var(--font-head);
-  letter-spacing: .06em; color: var(--color-ink);
+  margin: 0;
+  font: 600 clamp(17px, 1.9vw, 20px)/1.1 var(--font-head);
+  letter-spacing: .06em;
+
+  color: var(--color-ink);
+  white-space: nowrap;
+  transition: color .22s cubic-bezier(.4, 0, .2, 1);
 }
+.dy-day-yr { margin-right: .3em; font-size: .62em; letter-spacing: 0; }
 .dy-day-wk {
-  flex-shrink: 0;
-  font: 12px/1 var(--font-body); color: var(--color-muted);
+  font: 12px/1 var(--font-body);
   letter-spacing: .14em;
+  color: var(--color-muted);
+  transition: color .22s cubic-bezier(.4, 0, .2, 1);
 }
-.dy-day-line { flex: 1; height: 1px; background: var(--color-rule); align-self: center; }
+.dy-day-line { display: none; }
 
-/* 月份跳转：目标留出 sticky 导航高度；点击时日期头闪烁 accent */
-.dy-day { scroll-margin-top: calc(64px + 24px); }
-.dy-day.flash .dy-day-label { color: var(--color-accent); }
-.dy-day.flash .dy-day-line { background: var(--color-accent); opacity: .45; }
-.dy-day.flash .dy-day-label,
-.dy-day.flash .dy-day-line { transition: color .5s ease, background .5s ease; }
+@media (min-width: 921px) {
+  .dy-day-body > .dy-item:first-child { padding-top: 0; }
+}
 
-/* ---- 条目（无卡片，hairline 分隔）---- */
+.dy-day-head.flash .dy-day-label { color: var(--color-accent); }
+.dy-day-head.flash .dy-day-line { background: var(--color-accent); opacity: .45; }
+.dy-day-head.flash .dy-day-label,
+.dy-day-head.flash .dy-day-line { transition: color .5s ease, background .5s ease; }
+
 .dy-item {
   padding: clamp(22px, 2.8vw, 30px) 0 clamp(24px, 3vw, 34px);
 }
 .dy-item + .dy-item { border-top: 1px solid var(--color-rule); }
-/* 最后一条不要自己那 24~34px 的下内边距（2026-09-21 主人「动态页底部的空白位置为什么比其他页面多」）。
-   那一段是**条目之间**的节奏，条目后面没有下一条时它就纯粹变成页尾留白的一部分，
-   于是和页尾那一档叠成两层：实测 1440 下 末行行盒底 9 + 本项 34 + .dy-feed 的 --tail 56 = 99px，
-   而「关于」「相册」的末尾是**有可见面的块**（白卡 / 相框），它们自己的 padding 被背景填掉，
-   所以只剩页尾 56 —— 同一站里两种页尾观感，差 40px 左右。
-   页尾留白只归 .dy-feed 那一档 --tail 管，这里把重复的那层摘掉。
-   ⚠️ 只摘最后一条；条目之间的 24~34px 是版式节奏，别动。
-   ⚠️ 用 :last-child 而不是 :last-of-type —— .dy-list 是**扁平**结构（.dy-day 日期头与
-   .dy-item 是兄弟，见 renderFeed 的 frag），:last-of-type 会去匹配最后一个 <article>，
-   而 <article> 正是 .dy-item 本身，语义上等价但更绕；扁平结构下 :last-child 就是它。 */
-.dy-list > .dy-item:last-child { padding-bottom: 0; }
 
-/* 正文：整宽排铺，字号随宽稍放大 */
+.dy-day-body > .dy-item:last-child { padding-bottom: 0; }
+.dy-list > .dy-day:last-child .dy-day-body { padding-bottom: 0; }
+
 .dy-text {
   font: clamp(16px, 1.5vw, 18px)/1.95 var(--font-body);
   color: var(--color-ink);
@@ -390,95 +303,62 @@
   display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical;
   overflow: hidden;
 }
-/* 「展开全文 / 收起」：2026-09-27 主人「动态展开关闭的按钮…用照片页按钮的设计吧」
-   ⇒ 规格整体搬到 assets/css/style.css 里那条共享按钮规则（与相簿页「← 全部相簿」
-     「上一册」「下一册」逐项相同：无框、15px mono、min-height 44、字下方一条
-     悬停/按住才扫入的 accent 线；静止是墨色、悬停与按住转蓝）。
-   本页只留两件**本页才有**的事，别的量都别在这里覆写：
-     · cursor —— 那三颗是 <a>，这颗是 <button>，UA 默认不给手型；
-     · margin —— 它插在正文流里，要靠负外边距把标签拉回正文左边缘（见 style.css 里
-       `.dy-expand` 那条的算式）。
-   ⚠️ 别再把 `color` / `font` / `text-decoration` 写回这里：写了就是第二个真相源，
-      共享规格一改两边就分叉（这正是本轮把旧那两行删掉的原因）。 */
+
 .dy-expand { cursor: pointer; }
 
-/* 引文：不特殊打扮，仅衬线稍大，保持可读 */
 .dy-item.is-quote .dy-text {
   font: italic 600 19px/1.95 var(--font-head); color: var(--color-ink);
 }
 
-/* ---- 朋友圈标准图片网格（v9.10 · 版式 A：栏内满宽与正文同宽） ---- */
 .dy-images {
   width: 100%; margin: 16px 0 0;
   display: grid;
 }
 .dy-img {
+  padding: 0; border: 0; min-width: 0;
   position: relative; overflow: hidden; cursor: zoom-in;
   aspect-ratio: 1/1; border-radius: 6px;
-  /* 12 色渐变占位留给"没有照片的格子"（emoji 格 / 以后加的纯色块）；
-     照片格走下面 .is-photo 那套全站统一的空图片底板 */
+
   background:
     radial-gradient(circle at 30% 20%, rgba(255,255,255,.30), transparent 56%),
     linear-gradient(140deg, var(--g1), var(--g2));
   display: flex; align-items: center; justify-content: center;
   font-size: clamp(20px, 1.8vw, 28px);
 }
-/* 空图片底板（2026-09-21 主人「所有有图片显示的都要同步，动态的照片还没同步」）：
-   照片格不再用 12 色渐变，改用 style.css 里那三枚 token —— 与相簿封面 / 单册照片墙 /
-   首页立绘卡 / 项目轮播帧完全是同一套（改底板只改 style.css 的 :root）。
-   ⚠️ `background-color` + `background-image` 分开写：简写会把上面那两层渐变一起冲掉，
-   而这里只想换掉渐变、保留 --color-alt 兜底。 */
+
 .dy-img.is-photo {
   background-color: var(--color-alt);
   background-image: var(--plate-grad);
   box-shadow: var(--plate-edge);
 }
-/* v9.26 悬停微放大（图库通用 hover-zoom 设计，见 grid hover-zoom 惯例）：
-   只动内层图片 transform —— GPU 合成、不触发 layout；父格 overflow:hidden
-   把放大后的图裁回圆角框，不影响相邻格与整体布局。
-   2026-09-21：参数抽到 style.css 的 --zoom-scale / --zoom-in / --zoom-out，
-   与相簿封面、单册照片墙共用同一组值。
-   ⚠️ 具体数档**不要在这里复述**——本节原来写着"进 0.6s 铺开、出 0.4s 收回"，
-      09-27 改成 0.5/0.5 之后那句就成了错的第二真相源（10-05 出又变 0.4s，更容易蒙对一半）。
-      要看当前值只认 style.css :root 那三枚 token。
-   原 hover 为整格 filter 增亮 → 按主人要求改为图片微放大动画。
-   hover:hover 门控：触屏无悬停态，不产生"点一下卡在放大"的残留。 */
+
 .dy-img > img {
   position: absolute; inset: 0; width: 100%; height: 100%;
   object-fit: cover; display: block; border-radius: inherit;
-  /* 图到位时从底板淡入（--img-fade，与相簿 / 项目帧同一个 0.4s）；
-     transform 那条照旧给 hover 微放大。
-     ⚠️ 基础规则里就带上 opacity —— 触摸设备没有 hover 分支，淡入也得生效。 */
+
   transition: var(--img-fade), transform var(--zoom-out, 0.4s ease);
 }
-/* 淡入的两个状态（本页脚本的 fadeInImg() 挂）：
-   .is-pending = 图还没到、压在透明上（底板露出来）→ 去掉它即 0→1 淡入。
-   没有这两个类时默认 opacity 1 —— 脚本没跑起来照片照常显示，不会卡在透明。 */
+
 .dy-img > img.is-pending { opacity: 0; }
 .dy-img > img.is-loaded { opacity: 1; }
 @media (hover: hover) {
-  /* 这里原来还有一条 `.dy-img > img { transition: transform var(--zoom-out,.4s) }`
-     —— 2026-09-21 给 img 补淡入时并进基础规则了，同值重复，删掉。 */
+
   .dy-img:hover > img,
   .dy-img:focus-visible > img,
   .dy-img:focus-within > img {
     transform: scale(var(--zoom-scale, 1.05));
-    /* opacity 一起带上：transition 是整条替换，只写 transform 会把淡入踢掉 */
+
     transition: var(--img-fade), transform var(--zoom-in, 0.6s ease);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  /* ⚠️ 得连 :hover 那条一起写 —— `.dy-img > img` 是 (0,1,1)，
-     压不过 `.dy-img:hover > img` (0,2,1)，只写前者等于没写。 */
+
   .dy-img > img,
   .dy-img:hover > img,
   .dy-img:focus-visible > img,
   .dy-img:focus-within > img { transition: none; }
 }
-/* 「+N 更多」叠加层：覆盖在第 9 张格子上。
-   v9.10e（再放大）：数字 24→28px、标注 11→13px 仍主次分明 ——
-   主人两轮反馈「太小」；此前 30px 显大只因两行同字号，28+13 在单格 221 上
-   数字占 ~13%，标注清晰但不再喧宾。 */
+
 .dy-more {
   position: absolute; inset: 0; z-index: 2;
   display: flex; align-items: center; justify-content: center; flex-direction: column;
@@ -494,31 +374,29 @@
 }
 .dy-img.is-more { cursor: zoom-in; }
 
-/* 图片网格（v9.10 · 版式 A）：栏内一律与正文同宽满栏 —— 图文零缝隙。
-   栏本身 ~680，故 3×3 单格 ≈221px（朋友圈原始尺寸，不再显大）。 */
-/* 1 张：单图 4:3，插图式 */
 .dy-images.dy-c1 { width: 100%; }
 .dy-images.dy-c1 .dy-img {
+  padding: 0; border: 0; min-width: 0;
   aspect-ratio: 4/3; border-radius: 10px;
   font-size: clamp(30px, 3.2vw, 44px);
 }
-/* 2 张：两枚方图 */
+
 .dy-images.dy-c2 {
   grid-template-columns: repeat(2, 1fr);
   gap: 8px;
 }
-/* 3 张：左大（占 2/3 宽、跨两行）+ 右 2 小 */
+
 .dy-images.dy-c3 {
   grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr;
   gap: 8px;
 }
 .dy-images.dy-c3 .dy-img:first-child { grid-row: span 2; }
-/* 4 张：2×2 */
+
 .dy-images.dy-c4 {
   grid-template-columns: repeat(2, 1fr);
   gap: 8px;
 }
-/* 6 张：3×2 / 9 张：3×3 —— 满栏宽（栏宽即阅读宽，无需再收窄） */
+
 .dy-images.dy-c6 {
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
@@ -527,12 +405,13 @@
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
 }
-/* 多图圆角随格缩小 */
-.dy-images.dy-c2 .dy-img, .dy-images.dy-c4 .dy-img { border-radius: 8px; }
-.dy-images.dy-c3 .dy-img { border-radius: 8px; }
+
+.dy-images.dy-c2 .dy-img, .dy-images.dy-c4 .dy-img {
+  padding: 0; border: 0; min-width: 0; border-radius: 8px; }
+.dy-images.dy-c3 .dy-img {
+  padding: 0; border: 0; min-width: 0; border-radius: 8px; }
 .dy-images.dy-c3 .dy-img:first-child { border-radius: 10px; }
 
-/* 渐变占位 tone（同 posts.js 的 dy-g* 映射） */
 .dy-g1  { --g1:#a5c8f5; --g2:#3b6fd4; }
 .dy-g2  { --g1:#f3b3ae; --g2:#c95c53; }
 .dy-g3  { --g1:#a8ddb5; --g2:#3f8f5c; }
@@ -546,7 +425,6 @@
 .dy-g11 { --g1:#e8c9b0; --g2:#a87048; }
 .dy-g12 { --g1:#c7d9f0; --g2:#5a7fb0; }
 
-/* ---- 每条时刻（灰小字，悬停 title 看完整时间）---- */
 .dy-time {
   display: inline-block; margin-top: 12px;
   font: 12px var(--font-mono); color: var(--color-muted);
@@ -554,86 +432,65 @@
   cursor: default;
 }
 
-/* ---- 空态 / 加载失败 ---- */
 .dy-empty {
   margin: clamp(24px, 4vw, 40px) 0;
   font: 14px/1.8 var(--font-body); color: var(--color-muted);
   text-align: center;
 }
 
-/* ==== 灯箱 CSS 已抽到 assets/css/lightbox.css（2026-09-21，与相册页同一份）====
-   本页原来那 317 行 `.dy-lb*` 一字未改地搬了过去，注释也一起带走了 ——
-   要查"为什么 32px / 为什么 band 要反算"就去那个文件读。 */
-
-/* ---- 入场 / 出场：**纯淡化**（2026-09-27 第四轮）----
-   主人：「取消现在以一个区域进入/进出的形式，还有取消内容移动。
-          就直接简单的把内容淡化进入/进出就行。」
-   本页条目（`.dy-item` / `.dy-day`）不再有自己的那套 —— 与全站其余页共用
-   `style.css` 末尾的那一段：class 由 `script.js` 的 `pass()` 切，
-   清单里含 `.dy-item` / `.dy-day`，动画只有 opacity（没有位移、没有缩放、
-   没有 `view()` 时间轴，也不再分"日期头只进不出"）。
-   ⇒ 本页**不再需要** `@supports not (animation-timeline: view())` 的老引擎回退、
-     也不再需要页尾那套一次性 IO 入场（`initEntrance`）—— 两条都已删除。 */
-
-/* ---- 目录跳转落地（v9.6）----
-   点月/点日之后，目标那一「天」（日期头 + 它的条目）做一次轻入场。
-   ⚠️ 不复用 .is-visible：那条过渡带着入场 stagger 写在元素上的 inline
-      transition-delay，直接复用会把旧 delay 一起带回来（落地后还在慢慢等）。
-      所以这里走独立的 keyframe + animation-delay（delay 由 JS 按序写）。
-   ⚠️ 按站内约定**不写** prefers-reduced-motion 降级 —— 主人系统开着「减弱动态」，
-      写了就等于把这个动画静默关掉。 */
-/* 2026-09-27 第四轮：位移整条撤掉（主人「取消内容移动」）—— 落地只淡入。 */
-@keyframes dyDock {
-  from { opacity: 0; }
-  to   { opacity: 1; }
-}
-.dy-arrive { animation: dyDock .52s cubic-bezier(0.22, 1, 0.36, 1) both; }
-
-/* ---- 移动端 ---- */
 @media (max-width: 920px) {
+
   .dy-layout { display: block; }
   .dy-side { display: none; }
   .dy-stream { width: 100%; }
+
+  .dy-day { display: block; }
+  .dy-day-head {
+    position: static;
+    grid-column: auto; grid-row: auto;
+    display: block;
+    padding: 0;
+    margin-bottom: 10px;
+    background: none;
+    z-index: auto;
+  }
+
+  .dy-day-head-in { flex-direction: row; align-items: baseline; gap: 10px; }
+  .dy-day-label { color: var(--color-ink); white-space: normal; }
+  .dy-day-line {
+    display: block; flex: 1; height: 1px;
+    background: var(--color-rule); align-self: center;
+  }
+  .dy-day-body { max-width: none; }
 }
 
 @media (max-width: 760px) {
-  .dy-day { margin-top: clamp(30px, 6vw, 42px); }
   .dy-text { font-size: 16px; }
   .dy-text.collapsed { -webkit-line-clamp: 4; }
   .dy-images.dy-c1 { max-width: 100%; }
-  .dy-images.dy-c1 .dy-img { border-radius: 8px; }
+  .dy-images.dy-c1 .dy-img {
+  padding: 0; border: 0; min-width: 0; border-radius: 8px; }
 }
 
-/* 页尾留白（手机档）：断点与值都照抄「关于」页 —— .about-bento-contact 在
-   max-width:768px 里把底部 padding 钉成 40px。这里用 768（不是上面的 760），
-   否则 761~768 这一段本页仍走 clamp 下限 48px，比关于页多 8px。 */
 @media (max-width: 768px) {
   .dy-feed { padding-bottom: 40px; }
 }
 
-/* （原「移动端滚动驱动 inset 100→56」与「只兜老引擎回退路径的 prefers-reduced-motion」
-   两小块）2026-09-27 第四轮删除：现在进出只看元素顶边，桌面与窄屏同一条判据；
-   也没有"老引擎回退路径"可兜了 —— 隐藏状态只有脚本会给。 */
 </style>
 
 </head>
-<body data-page-node-id="Whtz3fnqsa8tIvNcp3tJ3l">
+<body>
 
-  <!-- 全屏加载页（第一百四十七批）：taozhiyy 同款 three-body loader。
-       样式：loader.css；逻辑：loader.js（放行时给 <html> 加 .page-ready）。
-       noscript 兜底：JS 禁用时直接隐藏加载页。 -->
-  <!-- ⚠️ 加载幕布是设计特色，别删：只在本次会话第一次进入时露脸（站内点击 / 刷新都不画）。
-       守卫见 tools/stamp.mjs 的 CURTAIN 那条 + README「加载幕布」一节。 -->
-  <div id="pageLoader" role="status" aria-label="页面加载中" data-page-node-id="XfmMNGEsNUJj3yaGRCwtuB">
-    <div class="page-loader-three" aria-hidden="true" data-page-node-id="F91TH8KF9gUAXeNlfbHVmh">
-      <div class="page-loader-dot" data-page-node-id="SgJ8tesGIyTEELDP9ZWV7B"></div>
-      <div class="page-loader-dot" data-page-node-id="vQt4DqHEXd29l1QAH21MmM"></div>
-      <div class="page-loader-dot" data-page-node-id="dHC2JA8uvvoDFHlWKPmERg"></div>
+  <div id="pageLoader" role="status" aria-label="页面加载中">
+    <div class="page-loader-three" aria-hidden="true">
+      <div class="page-loader-dot"></div>
+      <div class="page-loader-dot"></div>
+      <div class="page-loader-dot"></div>
     </div>
   </div>
-  <noscript data-page-node-id="Se6dYguxec5W3GhGXHVBH8"><style>#pageLoader{display:none}</style></noscript>
+  <noscript><style>#pageLoader{display:none}</style></noscript>
   <script>
-    /* 第一百四十五批兜底：loader.js 未加载/异常时，load+2s 后强制解除加载页 */
+
     window.addEventListener('load', function () {
       setTimeout(function () {
         var loader = document.getElementById('pageLoader');
@@ -648,85 +505,66 @@
     });
   </script>
 
-  <!-- 页面滑动进度条：与其余页面同款，script.js 驱动 -->
-  <div class="scroll-progress" id="scrollProgress" aria-hidden="true" data-page-node-id="mRjzKkvH4IT2WAH6XSwMn6"></div>
+  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
 
-  <a href="#dy" class="skip-link" data-page-node-id="2simF6l7peYEmtQU8GpLhm">跳到主要内容</a>
+  <a href="#dy" class="skip-link">跳到主要内容</a>
 
-  <nav class="nav" id="nav" data-page-node-id="Hr3Yeue4nyhwJDI44PALM6">
-    <div class="nav-inner" data-page-node-id="vWnwFsBjGkpvN7rwYeNALV">
-      <a href="../index.html" class="nav-brand" aria-label="rain.meow 主页" data-page-node-id="wmeUj5nZEXPS2XgpAIb1aE">rain.meow</a>
-      <ul class="nav-links" data-page-node-id="2PibO6BezdBPEWDrlZXpwH">
-        <li class="nav-hover-indicator" aria-hidden="true" data-page-node-id="B10EnhNqQqGjM3QZdFDWvo"></li>
-        <li data-page-node-id="cDiUIdhp2pXMpYmEwy3kmx"><a href="projects.html" data-page-node-id="B240CnpG2YmpFmvuyit9OK">项目</a></li>
-        <li data-page-node-id="sjKlzas7W2YSYg0NvEYZ3c"><a href="posts.html" aria-current="page" data-page-node-id="2oR9BFM7UYAN5yA6Ucmdzc">动态</a></li>
-        <li data-page-node-id="kvEYqHVjdD9DR8H8Mt5DIf"><a href="photos.html" data-page-node-id="85Z1rlc91yTRNMhstmMyYf">照片</a></li>
-        <li data-page-node-id="K6mhdXsFMGbCFdlRlFpeNU"><a href="about.html" data-page-node-id="1a9Of3SuuoqeHSMnpFstSS">关于</a></li>
-      </ul>
-      <div class="nav-actions" data-page-node-id="nFy6LcufMwfOB9Zenb8ggv">
-        <span class="nav-actions-indicator" aria-hidden="true" data-page-node-id="DXSIJ9tSMCLL81Tfc7bQ8Q"></span>
-        <button class="nav-icon" id="themeToggleDesktop" aria-label="切换主题" data-page-node-id="LbgqDMwT4bUUuPdAz563MF">
-          <svg class="icon-moon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="GAztprtOo4F2anBbsCZOu8"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" data-page-node-id="lDRw8qEd41BPEeWCoPjS1u"/></svg>
-          <svg class="icon-sun" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="yTmcG0AJLiecQG9Q0AboX8"><circle cx="12" cy="12" r="5" data-page-node-id="2PEHkxqwCs8ZeX0cD2tT6g"/><line x1="12" y1="1" x2="12" y2="3" data-page-node-id="ps50lqK1f8Br5P8DM8luKQ"/><line x1="12" y1="21" x2="12" y2="23" data-page-node-id="Y3YL8Q2cxbQlU7Yb21GViu"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64" data-page-node-id="H2zSheHJC5PMwXK3QrIFYz"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78" data-page-node-id="oE4F3HeRUQRW8JigJiC0UH"/><line x1="1" y1="12" x2="3" y2="12" data-page-node-id="W0MyZEkgzXpdJJrMbCTUIg"/><line x1="21" y1="12" x2="23" y2="12" data-page-node-id="pPBbPKWWBHYrHnc85GkUX6"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36" data-page-node-id="6hqeT6CApDba9p66au2LYI"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22" data-page-node-id="FIugDyOUqEpLtsijFseYGc"/></svg>
-          <span class="nav-icon-label" id="themeLabelDesktop" data-page-node-id="FoC7ZqDAfFiFSyzlEfMVQQ">Dark</span>
-        </button>
-        <a class="nav-icon" id="langToggleDesktop" href="coming-soon.html" aria-label="语言（建设中）" data-page-node-id="bNcEi5016eHIi7WhezYAsM">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="f3DNVYVzc2YjV8eHgRIB61"><circle cx="12" cy="12" r="10" data-page-node-id="6yVUctm09pEzbX3BV4trYZ"/><line x1="2" y1="12" x2="22" y2="12" data-page-node-id="QoxZYor5Q1jgMjnjrE3E98"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z" data-page-node-id="M5GVW3XwHH4OiSOxhJyW4d"/></svg>
-          <span class="nav-icon-label" data-page-node-id="adjKJquU5HMRvZOJcuAycr">EN</span>
-        </a>
-        <button class="hamburger" id="hamburgerBtn" aria-label="菜单" aria-controls="navMenu" aria-expanded="false" data-page-node-id="yrUsNh5UCJ3vWak11g8lsI">
-          <span data-page-node-id="xOyOGR5yghhrVB1iQptz1d"></span><span data-page-node-id="cdrHQS53Q5R67NQj9Sypts"></span><span data-page-node-id="PAmpfmYTgFkUbrTE05UKpb"></span>
-        </button>
-      </div>
+  <nav class="nav" id="nav">
+    <div class="nav-inner">
+      <a href="../index.html" class="nav-brand" aria-label="rain.meow 主页">rain.meow</a>
+      <button class="menu-btn" id="hamburgerBtn" aria-label="打开目录" aria-controls="navMenu" aria-expanded="false">
+        <span class="menu-btn-textWrap" aria-hidden="true">
+          <span class="menu-btn-inner">
+            <span class="menu-btn-line">Menu</span>
+            <span class="menu-btn-line">Close</span>
+          </span>
+        </span>
+        <span class="menu-btn-dots" aria-hidden="true">
+          <span class="menu-btn-dot"></span>
+          <span class="menu-btn-dot"></span>
+        </span>
+      </button>
     </div>
   </nav>
 
-  <nav class="nav-menu" id="navMenu" aria-label="移动端菜单" aria-hidden="true" data-page-node-id="HZyNNwKqrJMVHYFK30zshL">
-    <header class="nav-menu-header" data-page-node-id="9r77lOuHW7er0MGbIpImK2">
-      <a class="nav-menu-brand" id="navMenuBrand" href="../index.html" aria-label="返回首页并关闭菜单" data-page-node-id="GAtS5c4sHLbSpL3IKFPY4i">rain.meow</a>
-      <button class="nav-menu-close" id="navMenuClose" aria-label="关闭菜单" data-page-node-id="pG79IaW5cT7sOAeWBj3OGg">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="TVWx0BH5wfM4D3MI91dfin">
-          <line x1="18" y1="6" x2="6" y2="18" data-page-node-id="mD4WAOxe3eQOfh5VCpDBpo"/>
-          <line x1="6" y1="6" x2="18" y2="18" data-page-node-id="ujiHBTtjMJh45ppJxYYgVg"/>
-        </svg>
-      </button>
-    </header>
-    <div class="nav-menu-body" data-page-node-id="y9Ob8Eb59B8DfQIGDaDtgr">
-      <ul class="nav-menu-links" data-page-node-id="WeQNgCZ4WNJExDc2goCGDF">
-        <li data-page-node-id="CIIwP6mr7xvr1efd98cAMD"><a href="projects.html" data-page-node-id="m0KV5iZ3lSqAlrcKj7UlVI"><span class="label" data-page-node-id="GEHVDpkHLJ3LrovPvaahka">项目</span><span class="arrow" data-page-node-id="YVt7YnjIiRINW1nFUqEJnL">&rarr;</span></a></li>
-        <li data-page-node-id="L5mUiVYrMyRuvavQncGgf0"><a href="posts.html" aria-current="page" data-page-node-id="BvrPuGWRIk0CBuFQqwVZUn"><span class="label" data-page-node-id="MRvLu3VSyBApVYruTk51Zs">动态</span><span class="arrow" data-page-node-id="ohgVRHOwcZxzvbliHpa9zv">&rarr;</span></a></li>
-        <li data-page-node-id="8fQEdlIYObinqXLlcD0bvP"><a href="photos.html" data-page-node-id="DmwgzPhH1eg3YysmQJjOjD"><span class="label" data-page-node-id="iY1IBn7K75Y1rAW3lSr6Rt">相册</span><span class="arrow" data-page-node-id="wPUMFTimDa3D3UjbO2dVcV">&rarr;</span></a></li>
-        <li data-page-node-id="mCCv9XIpiEODCiLWE4hPFZ"><a href="about.html" data-page-node-id="N6u2weUfEb5gl3LIKf9FQK"><span class="label" data-page-node-id="y2KQdftFw7MOvfx9RzzxSS">关于</span><span class="arrow" data-page-node-id="HDG5PR1qm9qxcEjL5yOwwi">&rarr;</span></a></li>
+  <nav class="nav-menu" id="navMenu" aria-label="站内目录" aria-hidden="true">
+    <div class="menu-card menu-card-links">
+      <ul class="menu-links">
+        <li><a href="../index.html">
+          <span class="menu-link-text">主页</span>
+          <span class="menu-link-mark" aria-hidden="true"><span class="menu-link-dot"></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </a></li>
+        <li><a href="projects.html">
+          <span class="menu-link-text">项目</span>
+          <span class="menu-link-mark" aria-hidden="true"><span class="menu-link-dot"></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </a></li>
+        <li><a href="posts.html" aria-current="page">
+          <span class="menu-link-text">动态</span>
+          <span class="menu-link-mark" aria-hidden="true"><span class="menu-link-dot"></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </a></li>
+        <li><a href="photos.html">
+          <span class="menu-link-text">照片</span>
+          <span class="menu-link-mark" aria-hidden="true"><span class="menu-link-dot"></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </a></li>
+        <li><a href="about.html">
+          <span class="menu-link-text">关于</span>
+          <span class="menu-link-mark" aria-hidden="true"><span class="menu-link-dot"></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </a></li>
       </ul>
     </div>
-    <footer class="nav-menu-footer" data-page-node-id="De3vTyNqTLzDExVXU1qa16">
-      <button class="nav-menu-action" id="themeToggle" aria-label="切换主题" data-page-node-id="9XyHQvYsqLKSdi4XzYgppK">
-        <span class="nav-menu-action-hit" data-page-node-id="9CW3ADe3rPHh3Hk38b4U68">
-          <svg class="icon-moon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="nFdY2AwAaEqT2gHqYSwyY8"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" data-page-node-id="RvESoPqdBgOgOnMCbnMq7k"/></svg>
-          <svg class="icon-sun" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="UYHQsB9sRpmEOey81Nr2FJ"><circle cx="12" cy="12" r="5" data-page-node-id="IzmbaBK3HUXqCu9tX3m5Z4"/><line x1="12" y1="1" x2="12" y2="3" data-page-node-id="xUQAUPaCI6hLNwVRfA7UN8"/><line x1="12" y1="21" x2="12" y2="23" data-page-node-id="C0vPupnPGAEoLREmLG6zuT"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64" data-page-node-id="hWllHElqDVAKyMiuiush97"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78" data-page-node-id="CDCJNiVoU3df1EellPjJ3F"/><line x1="1" y1="12" x2="3" y2="12" data-page-node-id="q2QKMb7vJj13aLZYt6AvId"/><line x1="21" y1="12" x2="23" y2="12" data-page-node-id="I2WEp7VY78iRUzvnjbO0J5"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36" data-page-node-id="vynf3e4N0ubfHfs4lV25iK"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22" data-page-node-id="k2tJiuuZFUdlUYW1upgUNP"/></svg>
-          <span id="themeLabelMobile" data-page-node-id="0HxV3WAEVXLCpzOHzyTKro">Dark</span>
+    <div class="menu-card menu-card-tools">
+      <button class="menu-tool" id="themeToggle" type="button" aria-label="切换主题">
+        <span class="menu-tool-icon" aria-hidden="true">
+          <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+          <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
         </span>
+        <span class="menu-tool-label" id="themeLabelMobile">Dark</span>
       </button>
-      <a class="nav-menu-action" id="langToggleMobile" href="coming-soon.html" aria-label="语言（建设中）" data-page-node-id="SHdSoirE2Kto1zwgzR4VVF">
-        <span class="nav-menu-action-hit" data-page-node-id="OISFKvfA8waMKw7nF6MXbT">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="nED8xZEWsRlfPFMWYbajgA"><circle cx="12" cy="12" r="10" data-page-node-id="6PfHe2hasHwa1uKyxnzoTr"/><line x1="2" y1="12" x2="22" y2="12" data-page-node-id="GsgWaYOOJRfXjKXcwrNjRj"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z" data-page-node-id="cjQ4YRtRmXfg0CJ0rO9tT6"/></svg>
-          <span data-page-node-id="nCqszqOblUkgwPvKgGujGA">EN</span>
-        </span>
-      </a>
-    </footer>
+    </div>
   </nav>
 
-  <main class="about-main" id="dy" data-page-node-id="fhTqxTu20lLG6y8eK9T6fc">
+  <main class="about-main" id="dy">
 
-    <!-- === 标题区（与「关于」「项目」同款：about-hero + about-title + about-hero-desc）===
-         2026-09-05 主人「移除动态页上方设计，标题和副标题参考关于和项目」——
-         删掉朋友圈式全宽封面（渐变天空 + 雨丝动画 + 叠放头像），改成站内统一标题区。
-
-         2026-09-26 主人「雨落笔记、猫窝工坊 分别这4个字不要有字变蓝色，参考照片页的那个设计」：
-         巨字里那两枚 `.hl`（末二字跳 accent 蓝 + font-weight 800）拿掉了，四个字整条墨色。
-         与照片页「旧时留影」同款 —— 那一页当初也是这么处理的：汉字整条 ink、拉丁那行
-         （这里是 `Posts`）才是唯一的彩色层，两处蓝会互相抢。⚠️ 改字面/换文案不用管这条，
-         但**别顺手把 `.hl` 加回来**：`.about-title .hl` 那条规则是留给关于页「本猫来啦」的。 -->
     <header class="about-hero wall-hero" style="--cjk-n:4;--latin-w:3.3100">
       <p class="hero-kicker">RECENT NOTES</p>
       <div class="wall-hero-grid">
@@ -740,15 +578,13 @@
     <div class="dy-feed">
       <div class="dy-layout">
 
-        <!-- 内容流（DOM 在前：窄屏/读屏先读正文；桌面由 grid 置于左列） -->
         <div class="dy-stream">
-          <div class="dy-list" id="dyList" role="feed" aria-label="动态列表">
-            <!-- 条目由 assets/data/posts.js 渲染（见页尾脚本）：v9.5 内容流 + 右栏索引 -->
+          <div class="dy-list" id="dyList">
+
             <p class="dy-empty" id="dyEmpty" hidden>动态加载失败，稍后再来看看。</p>
           </div>
         </div>
 
-        <!-- 右侧索引 v9.5：文字月份目录（原索引）+ 单一迷你月历（跟随滚动切换当前月） -->
         <aside class="dy-side" id="dySide" aria-label="动态索引" hidden>
           <div class="dy-idx" id="dyIdx">
             <h2 class="dy-idx-year" id="dyIdxYear" aria-hidden="true"></h2>
@@ -763,189 +599,38 @@
 
   </main>
 
-  <!-- 灯箱 v11（单图容器 · yibi 切换动效；结构与行为说明见页内「灯箱 v11」注释块） -->
-  <div class="dy-lb" id="dyLb" role="dialog" aria-modal="true" aria-hidden="true" aria-label="图片预览" data-page-node-id="rJNIVkRb7yC3EALjcHx30a">
-    <div class="dy-lb-stage" id="dyLbStage" data-page-node-id="StG7hK2mN4pQ8rT1vW3xY6z">
+  <div class="dy-lb" inert id="dyLb" role="dialog" aria-modal="true" aria-hidden="true" aria-label="图片预览">
+    <div class="dy-lb-stage" id="dyLbStage">
       <div class="dy-lb-slot" id="dyLbSlotPrev"></div>
       <div class="dy-lb-slot" id="dyLbSlotCur"></div>
       <div class="dy-lb-slot" id="dyLbSlotNext"></div>
     </div>
-    <button class="dy-lb-btn dy-lb-arrow dy-lb-prev" id="dyLbPrev" type="button" aria-label="上一张" data-page-node-id="LbP2kQ7vN9xY4cT6eR8gH0j">
+    <button class="dy-lb-btn dy-lb-close" id="dyLbClose" type="button" aria-label="关闭预览">×</button>
+    <button class="dy-lb-btn dy-lb-arrow dy-lb-prev" id="dyLbPrev" type="button" aria-label="上一张">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
-    <button class="dy-lb-btn dy-lb-arrow dy-lb-next" id="dyLbNext" type="button" aria-label="下一张" data-page-node-id="KqM3rW8bT5sZ1dA7fG9hJ2k">
+    <button class="dy-lb-btn dy-lb-arrow dy-lb-next" id="dyLbNext" type="button" aria-label="下一张">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
-    <!-- 横屏观看：v13.1（2026-09-21 主人「不要右上角一颗圆钮」）起屏幕上不出现 ——
-         这颗是 sr-only，只当 aria 出口；触发 = 点照片（触屏）。别改回可见样式。 -->
-    <button class="dy-lb-btn dy-lb-rotate" id="dyLbRotate" type="button" aria-label="横屏观看" aria-pressed="false" data-page-node-id="Rt5Kp9Wm2Nd7Qb4Vz1Ls6X">
+
+    <button class="dy-lb-btn dy-lb-rotate" id="dyLbRotate" type="button" aria-label="横屏观看" aria-pressed="false">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M23 4v6h-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
     <div class="dy-lb-cap" id="dyLbCap" hidden></div>
     <div class="dy-lb-dots" id="dyLbDots"></div>
   </div>
 
-  <!-- nav 已解析完，立即设好主题文字 label（与其余页面同款） -->
   <script>
     var dark = document.documentElement.classList.contains('theme-dark');
     var label = dark ? 'Light' : 'Dark';
-    var d = document.getElementById('themeLabelDesktop');
     var m = document.getElementById('themeLabelMobile');
-    d && (d.textContent = label);
     m && (m.textContent = label);
   </script>
 
-  <!-- 全屏动态背景（2026-09-07 主人"动态页面要和其他页面一样有同款背景"）：canvas-nest 粒子
-       + ribbons 飘带，与 index/about/projects 同款配置；script.js 主题切换经
-       window.RainNest/RainRibbons.setColor 联动 -->
-  <script id="canvas_nest" defer="defer" opacity="0.6" zIndex="-1" count="99" mobile="true" src="../assets/js/canvas-nest.js?v=b43ad40710"></script>
-  <script id="fluttering_ribbon" defer="defer" src="../assets/js/canvas-ribbons.js?v=7ab9498a51"></script>
-  <script src="../assets/js/loader.js?v=e21ce9cd02" defer></script>
-  <script src="../assets/js/script.js?v=81054daa4f" defer></script>
-  <!-- 灯箱引擎本体（与相册页同一份）。defer ⇒ 在 DOMContentLoaded 之前跑完，
-       所以本页尾部的"点图开灯箱"挂在 DOMContentLoaded 上是安全的。 -->
-  <script src="../assets/js/lightbox.js?v=2ee15a0ba0" defer></script>
+  <script src="../assets/js/loader.min.js?v=91d74e3aee" defer></script>
+  <script src="../assets/js/script.min.js?v=d9b6d0d7bc" defer></script>
 
-  <!-- 动态页逻辑 v9：从 assets/data/posts.js 取数 → 渲染（日期分组 + 朋友圈网格）→ 折叠/灯箱/入场
-       v9.5 右栏：文字月份目录（月行点击跳月）+ 单一迷你月历（点日跳当天，滚动跟随当前月）
-   v9.6（2026-09-07）：真实图片支持（photos[*].src）+ 「+更多」叠加层（>9 张时，第 9 格显示 +N）
-   + 灯箱上下张导航（键盘 ← → / 按钮）。
-   v9.42（2026-09-11）：滑动翻页/邻图叠层引擎整体移除，待重做。
-   v9.8（2026-09-07）：灯箱支持缩放 —— 双击/滚轮/双指捏合放大、拖动平移，缩放时 ESC 先退出缩放。
-   v9.9（2026-09-07）：版面回归与导航栏同宽的整宽（去掉 620 居中限栏）；
-   图片墙一律左对齐正文左缘 + 多图 ≤560 紧凑上限（不再居中悬空、也不会整幅铺开）。
-   v9.10（2026-09-07，版式 A 定稿）：桌面左栏内图文统一居中阅读栏 680px ——
-   日期头/正文/图墙栏内同宽零缝隙、两侧留白对称（博客式）；右栏月历仍在右缘。
-   图墙取消 ≤560 cap，随栏宽满栏（3×3 单格 ≈221px）。
-   v9.10b（2026-09-07）：流栏去居中改默认 stretch → 左缘贴轨道起点，
-   与导航栏内容左缘（.nav-inner padding 16 内侧）精确对齐（1280/1440/移动 全档一致）。
-   v9.10c（2026-09-07）：「+4 更多」蒙层字号收敛 —— 数字 30→≤20px；并把
-   「更多」二字从普通 span 改为 <small>（原本漏挂 small 类/标签，两行同字号）。
-   v9.10d（2026-09-07）：重设计蒙层 —— 数字 24px + 「更多」11px 主次层级
-   （20/10 太小 → 中间档），text-shadow 兜底亮部照片、蒙层 .55→.50。
-   v9.10e（2026-09-07）：再放大 —— 数字 24→28px、「更多」11→13px（主人仍嫌小）。
-   v9.10f（2026-09-07）：灯箱缩放态 → 沉浸查看 —— is-zoom 同步到 .dy-lb，
-   计数/翻页/关闭淡出（opacity 0 + pointer-events none），不再与放大后的图重叠；
-   ESC / 双击退出缩放后 UI 淡回。
-   v9.10g（2026-09-07，真 bug 修复）：**竖图（如 07-chagee）photo 撑满 86vh 时，
-   photo 底 = counter 顶、hint 与其挤叠**。photo max-height 86→76vh 预留底部净空；
-   hint 从「photo 框内 bottom」改为「.dy-lb 固定 bottom:74（counter 上方）」静态元素，
-   任何长宽比都不再与图/计数重叠；zoom 沉浸规则补齐 .is-open.is-zoom 压过 is-open。
-   v9.10h（2026-09-07）：按主人要求移除「双击 / 滚轮 / 双指缩放」提示文字 ——
-   删除 hint 静态元素 + 全部 .dy-lb-hint CSS（过渡组/zoom 淡出组/定位块/移动端）。
-   v9.15（2026-09-07，真 bug 修复）：**缩放"锚定点击处"只对左上象限生效** ——
-   旧 lbClampPan 用 ±(w0·z-cw)/2 对称钳制与锚定公式冲突：放大图自左上原点向右下
-   生长、合法 pan 只能 ≤0，对称钳制却把右侧/下方点击的锚定 pan 硬切回中心附近
-   （实测双击右下漂移 219~319px、滚轮右侧 198px，表现为"还是绕中心放大"）；
-   且允许 pan>0 会在左侧露出空白沟。改为非对称边缘钳制 [容器-放大图, 0]：
-   锚定结果恒在界内（零漂移）、拖拽永无空白（实测全部点位 err=0）。
-   v9.16（2026-09-07，真 bug 修复）：**灯箱期间页面滚动锁不死** —— body overflow
-   hidden 只挡原生手势；script.js 站级滚轮平滑引擎（wheel→rAF→window.scrollTo）
-   照样把页面滚走。新增 window.__wheelLock(true/false)：引擎锁定后忽略滚轮、
-   清插值（script.js 第一百七十批）；openLb/closeLb 切换调用。
-   v9.17（2026-09-07，主人"图片放大还是太灵敏 + 双指可以滑动图片"）：
-   滚轮缩放按【位移量】归一（每 100px ×1.05，不再每事件 ×1.09 连乘 —— 触控板
-   细碎事件不再爆量）；触控板手势路由：捏合(Ctrl+滚轮)=缩放 / 放大后双指滑=平移 /
-   未放大横滑=翻页；鼠标整格滚轮保留缩放通路。指针捏合阻尼 0.65→0.58。
-   v9.19（2026-09-07，主人"放大太慢、过分调整了，适中就好，参考苹果设计"）：
-   v9.17 矫枉过正 —— ×1.05/100px + 捏合阻尼 0.58 双双过缓。回摆到适中档：
-   位移倍率 ×1.05→×1.12/100px（鼠标一格 ≈×1.15，同浏览器 Ctrl+滚轮档位）；
-   捏合阻尼 0.58→0.8（苹果照片 App 近 1:1 直跟，张幅 ×2 → ×1.74）。双击 1.8 不动。
-   v9.20（2026-09-07，主人"触控板/鼠标左右滑动翻页 + 点空白关闭 + 移除 ‹›✕ 按钮，参考苹果设计"）：
-   灯箱去按钮化（Apple Quick Look / 照片全屏 同款）：
-   ① 翻页 = 手势：未缩放单指左右拖（鼠标/触控板/触摸统一）—— 图跟手、边界弹性 1/4、
-      松手 ≥70px 滑出切换 / 不足回弹；触控板双指横滑与键盘 ←→ 保留。
-   ② 关闭 = 点空白：图外背景 或 图四周 letterbox 空隙（指针捕获会把 click 目标
-      重定向到容器 → 用 pointerdown 落点是否在图上来判"空白"，lbDown）；
-      拖/平移后跟的 click 400ms 内抑制（lbSwpEnd）。ESC 照旧。
-   ③ ✕ / ‹ / › 三按钮从 DOM/CSS/JS 全移除，仅留底部计数。
-   v9.21（2026-09-07，主人"捏合没变化、整体都慢、各操作体验要一致"）：三路提速到
-   苹果照片近 1:1 直跟 —— 普通滚轮/双指上下滑 ×1.12→×1.2/100px；触控板捏合
-   (ctrlKey+wheel) 独立高增益 ×1.6/100px（捏合张幅小，与滑动同基准会几乎无感，
-   150px 张幅 ≈×2.0）；触屏双指捏合阻尼 0.8→1.0（1:1）；双击 1.8→2.0 与捏合约齐。
-   v9.22（2026-09-07，主人"左右滑动不丝滑、没有动画"）：横滑改苹果 Quick Look 式
-   全程动画 —— 双指横滑时图片实时跟手（no-anim），停顿 150ms 结算：过阈 → 旧图
-   滑出(260ms) → 新图从同侧滑入(animLbIn 预置 offscreen 再带回过渡，无闪帧)；
-   不足 → 带动画弹回。拖动翻页松手同样走 lbFlipTo（原先只有旧图滑出、新图硬切）。
-   键盘 ←→ 保留即时响应但新图滑入。lbFlipping 锁旧图滑出阶段防连跳。
-   v9.23（2026-09-07，主人"放大再快一点点，一点点就好 + 移除触控板双指竖滑缩放"）：
-   快一小档 —— 滚轮/鼠标 LB_WHEEL 1.2→1.24、触控板捏合 LB_PINCH_WHEEL 1.6→1.66
-   （150px 张幅 ×2.02→×2.14）；删除双指竖滑的缩放通路：细滑永不缩放（双指=移动
-   语义），未放大竖滑无操作、已放大竖滑专职平移；缩放只剩 捏合 / 双击 / 鼠标整格。
-   v9.24（2026-09-07，主人"图片左右滑动有bugs，左右滑动后图片没显示"）：翻页链路
-   三处加固 —— ① 翻页请求不再被吞：滑出动画期间的翻页记入 lbFlipQ 完成后自动接力
-   （旧：动画中请求静默丢弃，极端时序旧图已滑出 → 灯箱空等）；② 入场动画兜底：
-   目标图未加载完先等待（≤800ms，超时直接显示），入场 320ms 后强制清 transform ——
-   任何引擎过渡不触发也不会永久停在 offscreen；   ③ 前后张预载（打开灯箱/navLb 即
-   预热相邻图），逐张浏览不再因网络加载空屏。滑出完成即放行新手势（fired 复位）。
-   v9.25（2026-09-07，主人"双指移动和双指捏合的体验不是很好，网上搜搜逻辑设计"）：
-   对照行业共识（ctrlKey 分离缩放/平移 + 焦点连续跟随 + 位移归一）重构两处手势：
-   ① 双指移动 —— 已放大时横/纵/斜向像素滚动全部平移且【两轴同时跟手】（旧逻辑
-      |dx|>1.2|dy| 判主轴向只动一轴 → 斜滑抖动）；鼠标整格判定只认 deltaMode===1，
-      删 |Δ|≥50px 启发式（触控板快速甩动的惯性事件 delta 可达 50~100px，旧判定把
-      甩动中途切成缩放，和平移打架）；滚轮监听器从图片上提到整层灯箱 —— 暗背景
-      上也能捏合/横滑（Quick Look 全屏语义）。
-   ② 双指捏合 —— 触屏捏合由"锚死手势起点中点"改【连续焦点跟随】：
-      t' = A2 - k·(A1 - t)（A1/A2 = 上一帧/当前手指中点）→ 边张合边平移时内容点
-      恒压手指中点下（纯张合退化为经典锚定；纯平移 k=1 时精确跟手）；缩放锚点
-      若落在图片外（触控板捏合事件坐标 = 上次鼠标停留位）回落图片中心。
-   v9.27（2026-09-07，主人"图片左右滑动有bugs、有延迟"）：翻页从"两段式串行过渡"
-   重构为【单轨翻页引擎】（对照 Apple Quick Look / 照片全屏 / PhotoSwipe / Compose
-   Pager 的行业做法，见引擎区注释）：
-   ① 直接操纵：触控板横滑/指针拖动 1:1 直驱，删 150ms 静默结算与 220ms 会话门；
-   ② 邻页同轨：拖动即把相邻图叠在行进方向滑入（deck 层），画面永无空窗——
-      根治"旧图滑出后舞台空着等新图"的 520ms+ 串行延迟与掉链现象；
-   ③ 松手/停顿才结算：位移过 ~1/3 页或甩速 >750px/s 换页，否则回弹；
-   ④ 全程一条 rAF 补间（可被新输入接管），快速连翻排队接力，不再吞请求。
-   换后端只需改 loadPosts()：GitHub Issues 版返回同样结构的数组即可。
-   v10（2026-09-12，主人"图片滑动完全用不了，去 GitHub 找优秀的滑动设计直接抄一个"）：
-   上面这一整段手写滑动/缩放引擎（v9.8→v9.46）**整体删除**，灯箱换用 Swiper 11
-   （MIT）。翻页、惯性尾巴抑制、边界橡皮筋、捏合/双击缩放、放大后平移全部交给库；
-   本页只留打开关闭、计数、箭头、ESC、点空白关闭。
-   v11（2026-09-13，主人"动态页图片预览，我想要这网址里图片切换的效果"→
-   yibi2333.fun/photowall）：v10 的 freeMode 是【连续跟手】，同一时刻必然显示邻图；
-   而参考站的切换是【单图容器 + 出-进两段淡滑】—— 两者结构上互斥。主人选了后者
-   （"完全照搬"），所以 Swiper 连同 assets/vendor/swiper/ 一起删除，灯箱回到自绘，
-   但这次只做一件事：一个容器、一张图、两段 CSS transition。见下面「灯箱 v11」。
-   v11.1（2026-09-13，主人"有些照片大小不一致，修复这个问题。移除预览左上角的文字
-   和右上角的交叉"）：
-   ① 尺寸统一 —— 等比显示时同一条动态实测 912×684 / 513×684 / 1040×480（面积差
-      1.78 倍），翻页大小在跳。当时改成每张照片都放进同一个 4:3 框（cover 裁溢出，
-      框宽 = min(可用宽, 1040, 可用高×4/3)），12 张里 10 张零裁切。
-   ② 外壳只剩左右箭头 + 底部圆点 —— 左上「时刻 · k/N」与右上 ✕ 移除（DOM/CSS/JS
-      一并清掉，含 lbLabel/counter 管道）。关闭 = 点空白 / ESC；顶部净空因此从 58
-      收到 26（照片可用高度变大）。
-   v11.2（2026-09-13，主人"原比例显示图片即可，同等比例的图片大小要一致，我要显示
-   完整图片内容"）：v11.1 的 4:3 统一框**撤销**。理由：等比完整与"每张一样大"
-   数学上不可能同时成立，主人要的是前者 + "同比例同尺寸"。现在 width/height 全
-   auto、只给 max-width/max-height，尺寸因此是【原图长宽比】的函数而不掺像素尺寸
-   ⇒ 长宽比相同必然同尺寸，且永不裁切。`?lbfit=` 与 --lb-fw-ratio / .is-fit-frame
-   一并删除。
-   v11.3（2026-09-13，主人"位于当前图片时，预览图片底部的点点会变成长条状，我要这种
-   设计"→ 同一个参考站）：底部圆点改成【当前张拉长成胶囊】。参考站实测：常态 8×8、
-   当前张 24×8（宽 = 3 倍高）、gap 8px、transition all .3s cubic-bezier(.4,0,.2,1)、
-   常态 rgba(255,255,255,.3) → hover .5 → 当前 #fff。本站沿用 7px 基准 ⇒ 当前张 21px。
-   同时把外壳同步提前：原来是出相 150ms 走完（lbShow）才换高亮，现在一开段
-   （lbSwitchTo）就按【目标索引】切 —— 对齐参考站"点下即动"的手感（它点击后 ~20ms 起、
-   300ms 走完）。
-   圆角必须写 999px 而非 50%，否则长条变椭圆。
-   v13（2026-09-21，主人「手机版预览图片时移除左右滑动的按钮，电脑版则保留；手机版预览
-   图片时新增可以横屏观看；优化一下手机版和电脑版预览图片的图片大小」）：
-   ① 手机（触屏 ∪ ≤860px，与相簿灯箱同断点）移除左右箭头，桌面保留；
-      左右让位 52px → 12px。
-   ② 手机可横屏观看：先 requestFullscreen 再
-      screen.orientation.lock('landscape')；两条都不可用（iOS Safari 全中）时退成
-      CSS 沉浸态 .is-immersive；横屏时另有"chrome 最小"那一档自动生效。
-      ②'（v13.1，2026-09-21 主人「不要右上角一颗圆钮」）：触发从右上角那颗圆钮换成
-      **点一下照片**（只给触屏；桌面点照片仍然什么都不发生）。#dyLbRotate 收成 sr-only，
-      只为 aria 出口留着 —— 屏幕上不再出现。实现在 assets/css/lightbox.css 与本页引的
-      assets/js/lightbox.js（两个页面共用那一份）。
-   ③ 桌面档 +9% 面积（fit .94→.96 / 上界 1040→1120 / band 75→67），
-      手机竖屏 +60% 面积（去掉箭头的直接结果）。逐档量测见上面「灯箱 v11」注释块里的
-      v13 那段。 -->
-
-  <!-- 内容数据已上移到 <head>（2026-09-15）：挂在这行会让解析器停在"只有页头"的
-       半个页面上等一次网络往返，跨文档过渡抓到的快照就是半空的（详见 head 里的注释）。 -->
+  <script src="../assets/js/lightbox.min.js?v=c463122c8d" defer></script>
 
   <script>
   (function () {
@@ -984,22 +669,6 @@
       return n;
     }
 
-    /* 图到位那一下的交接（2026-09-21 主人「所有有图片显示的都要同步」）：
-       底板（.dy-img.is-photo 的 --plate-*）→ 照片是 0.4s 淡入，不是硬切。
-       与 photos.js 的 fadeIn() 是同一套逻辑（那边服务相簿两页，本页自包含）。
-       三路兜底，缺一路就会偶发"永远一块空底板"：
-         · complete 已为真 → 立刻点亮（缓存命中时 load 可能在本函数跑之前就烧过了）
-         · load  → 点亮
-         · error → 见下面「破图」那段（2026-09-23 起不再当成功处理）
-       ⚠️ 初始的"透明"必须由这里加 .is-pending —— CSS 里默认透明的话，脚本一挂
-       全站照片就都不出现；现在脚本挂了顶多是硬切。
-
-       ── 破图（2026-09-23 主人「网页上没加载出来的照片的底片设计有点不好看，显示有问题」）──
-       原来 error 也走 done()（"宁可看见裂图的 alt"），代价是浏览器那枚破图图标 + alt 文字
-       压在底板上。现在失败先重试一次、再失败才挂 .is-broken（img 隐形、底板正中一枚细线
-       图形）。三个消费点共用 style.css 的「破图兜底」那段，本页只负责挂类。
-       ⚠️ 与 photos.js 的 fadeIn() 逐条对齐 —— 两个文件是同一套交接逻辑的两份实现，
-         改一边记得看另一边（那边还解释了 BROKEN_OUTAGE_AT 那条"整片挂掉就不逐张重试"）。 */
     var BROKEN_RETRY_MS = 1200;
     var BROKEN_OUTAGE_AT = 3;
     var imgFailStreak = 0;
@@ -1023,16 +692,15 @@
         if (!img.dataset.retried && imgFailStreak < BROKEN_OUTAGE_AT) {
           img.dataset.retried = '1';
           setTimeout(function () {
-            /* ⚠️ 只往后加查询参数，别动 ?v= —— 重试要的是绕过缓存里那次失败的记录 */
+
             img.src = img.src + (img.src.indexOf('?') < 0 ? '?' : '&') + 'r=' + Date.now();
           }, BROKEN_RETRY_MS);
-          return;                      /* 仍压在 .is-pending 上：底板照旧，不闪 */
+          return;
         }
         img.classList.remove('is-pending');
         brokenMark(img, true);
       };
-      /* ⚠️ 光看 complete 不够：缓存里存着一次失败时 complete 也为真，要靠 naturalWidth 分；
-         "压根没设 src"的图（complete 真、naturalWidth 也 0）不算破图，仍然点亮。 */
+
       if (img.complete) {
         if (img.getAttribute('src') && !img.naturalWidth) failed(); else done();
         return;
@@ -1041,26 +709,12 @@
       img.addEventListener('error', failed);
     }
 
-    /* ---------- 数据源：assets/data/posts.js（换 GitHub Issues 只改这里） ----------
-       v9.44：改用 <script src> 取数，不再 fetch。原因：浏览器禁止 file:// 下
-       的 fetch（URL scheme "file" is not supported），双击打开页面会整页空掉；
-       script 标签在 http 与 file 下都能加载，本地预览不必再起服务器。
-       http 下带 ?v=<内容哈希> 控缓存（**别再手改**：跑 node tools/stamp.mjs --write，
-       它会按文件内容重算；忘了改就等于把旧数据发给用户）；file:// 下带 query 会被当成不同
-       文件路径，故跳过。 */
     var DY_DATA = '../assets/data/posts.js';
 
-    /* v11（2026-09-13）：数据改由**上方那条阻塞式 <script src>** 在解析期载入，
-       走到这里 window.__DY_POSTS 必定已就位 —— 启动段会同步渲染（见文件末尾）。
-       为什么非得阻塞：跨文档 View Transition 的新页快照是 pagereveal 时抓的
-       （实测≈文档创建后 40ms），而 JS 动态插 <script> 再等 onload，数据常常赶不上，
-       快照里就只有页头、没有内容流 —— 切页那一下看起来就是白闪。数据才 2KB 左右，
-       为它省这一个请求不划算。 */
     function postsFromGlobal() {
       return (window.__DY_POSTS && window.__DY_POSTS.posts) || null;
     }
 
-    /* 兜底：全局没有数据时才动态加载（以后换成 fetch 版后端 / 数据标签被删掉的情况） */
     function loadPosts() {
       return new Promise(function (resolve, reject) {
         var url = DY_DATA + (location.protocol === 'file:' ? '' : '?v=432d1e22a3');
@@ -1074,7 +728,6 @@
       });
     }
 
-    /* ---------- 渲染 ---------- */
     function buildItem(post) {
       var d = toDate(post.date);
       var valid = !isNaN(d);
@@ -1089,9 +742,10 @@
         var i;
         for (i = 0; i < visible; i++) {
           var ph = photos[i];
-          /* 有照片的格子挂 .is-photo ⇒ 走全站统一的空图片底板（见本页 <style>）；
-             没有照片的（emoji 格）保留 12 色渐变 —— 那不是"图没到"，是设计好的色块。 */
-          var tile = el('div', 'dy-img' + (ph.src ? ' is-photo' : '') + ' ' + (ph.tone || 'dy-g1'));
+
+          var tile = el('button', 'dy-img' + (ph.src ? ' is-photo' : '') + ' ' + (ph.tone || 'dy-g1'));
+          tile.type = 'button';
+          tile.setAttribute('aria-label', '放大：' + (ph.alt || '照片 ' + (i + 1)));
           tile.dataset.idx = String(i);
           if (ph.src) {
             var img = document.createElement('img');
@@ -1104,7 +758,7 @@
           } else if (ph.emoji) {
             tile.appendChild(document.createTextNode(ph.emoji));
           }
-          /* 第 9 格叠加「+N 更多」蒙层（N = 隐藏的张数） */
+
           if (i === 8 && photos.length > 9) {
             tile.classList.add('is-more');
             var more = el('span', 'dy-more', '+' + (photos.length - 9));
@@ -1116,7 +770,6 @@
         item.appendChild(grid);
       }
 
-      /* 让灯箱拿到本条的全部照片 + 索引（不局限于前 9 张） */
       item._dyPhotos = photos;
 
       var t = el('time', 'dy-time', valid ? pad(d.getHours()) + ':' + pad(d.getMinutes()) : '');
@@ -1140,8 +793,9 @@
       var frag = document.createDocumentFragment();
       var lastDayKey = null;
       var lastMonthKey = null;
-      var months = [];   /* 新→旧：[{y,m}] 有动态的月份 */
-      var counts = {};   /* 'y-mm-dd' -> 当日条数（喂迷你月历） */
+      var months = [];
+      var counts = {};
+      var body = null;
 
       list.forEach(function (post) {
         var d = toDate(post.date);
@@ -1151,31 +805,59 @@
 
         if (dayKey !== lastDayKey) {
           lastDayKey = dayKey;
-          var head = el('div', 'dy-day');
-          head.id = 'dy-d-' + dayKey;
           if (monKey !== lastMonthKey) {
             lastMonthKey = monKey;
             months.push({ y: d.getFullYear(), m: d.getMonth() + 1 });
           }
-          var label = (d.getFullYear() !== now.getFullYear() ? d.getFullYear() + '年' : '') +
-                      (d.getMonth() + 1) + '月' + d.getDate() + '日';
-          head.appendChild(el('span', 'dy-day-label', label));
-          head.appendChild(el('span', 'dy-day-wk', WEEK[d.getDay()]));
-          head.appendChild(el('span', 'dy-day-line'));
-          frag.appendChild(head);
+
+          var sec = el('section', 'dy-day');
+          sec.id = 'dy-d-' + dayKey;
+
+          var head = el('div', 'dy-day-head');
+
+          var headIn = el('div', 'dy-day-head-in');
+          var h2 = el('h2', 'dy-day-label');
+          h2.id = 'dy-h-' + dayKey;
+
+          if (d.getFullYear() !== now.getFullYear()) {
+            h2.appendChild(el('span', 'dy-day-yr', d.getFullYear() + '年'));
+          }
+          h2.appendChild(document.createTextNode((d.getMonth() + 1) + '月' + d.getDate() + '日'));
+          headIn.appendChild(h2);
+          headIn.appendChild(el('span', 'dy-day-wk', WEEK[d.getDay()]));
+          headIn.appendChild(el('span', 'dy-day-line'));
+          head.appendChild(headIn);
+
+          body = el('div', 'dy-day-body');
+          sec.appendChild(head);
+          sec.appendChild(body);
+          frag.appendChild(sec);
         }
-        frag.appendChild(buildItem(post));
+        body.appendChild(buildItem(post));
       });
 
       wrap.appendChild(frag);
       fillCal(months, counts, list.length);
     }
 
-    /* ---------- 右侧索引：文字月份目录（原本内容）+ 单一迷你月历 ---------- */
-    var calYears = {};    /* mkey('y-mm') -> {y,m}，有动态的月份 */
-    var calCounts = {};   /* 'y-mm-dd' -> 当日条数 */
-    var topYear = 0;      /* 最新月份所在年（年份头） */
-    var curMKey = null;   /* 月历当前展示的月份 */
+    var calYears = {};
+    var calCounts = {};
+    var topYear = 0;
+    var curMKey = null;
+
+    var SIDE_TOP_MIN = 96;
+
+    var sideTopKey = '';
+    function syncSideTop() {
+      var side = document.getElementById('dySide');
+      if (!side || side.hidden) return;
+      var h = side.offsetHeight;
+      var key = h + 'x' + window.innerHeight;
+      if (key === sideTopKey) return;
+      sideTopKey = key;
+      var top = Math.max(SIDE_TOP_MIN, Math.round((window.innerHeight - h) / 2));
+      side.style.setProperty('--dy-side-top', top + 'px');
+    }
 
     function monthCount(y, m, counts) {
       var pre = y + '-' + pad(m) + '-', n = 0, k;
@@ -1198,13 +880,13 @@
       var ml = document.getElementById('dyMl');
       ml.innerHTML = '';
       months.forEach(function (m) {
-        var row = el('button', 'dy-ml-row');      /* button：键盘可达的目录项 */
+        var row = el('button', 'dy-ml-row');
         row.type = 'button';
         row.setAttribute('data-mkey', m.y + '-' + pad(m.m));
         row.appendChild(el('span', 'dy-ml-dot'));
         row.appendChild(el('span', 'dy-ml-name', MONTH[m.m - 1]));
         if (m.y !== topYear) row.appendChild(el('span', 'dy-ml-yr', String(m.y)));
-        row.appendChild(el('span', 'dy-ml-lead'));   /* v9.6 点线：把月名与条数连起来 */
+        row.appendChild(el('span', 'dy-ml-lead'));
         row.appendChild(el('span', 'dy-ml-n', String(monthCount(m.y, m.m, counts))));
         ml.appendChild(row);
       });
@@ -1212,9 +894,9 @@
       setActiveMonth(months[0].y + '-' + pad(months[0].m));
       document.getElementById('dySideFoot').innerHTML = '共 <b>' + total + '</b> 条动态';
       side.hidden = false;
+      syncSideTop();
     }
 
-    /* 切换当前月：文字目录高亮 + （必要时）换月历 */
     function setActiveMonth(mkey) {
       Array.prototype.forEach.call(document.querySelectorAll('.dy-ml-row'), function (r) {
         r.classList.toggle('is-active', r.getAttribute('data-mkey') === mkey);
@@ -1222,13 +904,6 @@
       if (mkey !== curMKey) swapCal(mkey);
     }
 
-    /* 换月历：先让旧的淡出，再落新的，再淡回来（v9.6）。
-       ⚠️ 淡出期间又来了新的月份（快速滚动 / 连点目录）**不排队**，直接改记
-          「最新那个」—— 排队会让日历一路放旧月份，是本末倒置。
-       ⚠️ 首绘不做动画（`!cal.firstChild`）：那是页面刚渲染，不是"切换"。
-       ⚠️ 程序化跳转途中（`jumping`）**一次都不重绘**：跨月跳转会在 900ms 里
-          路过三四个日期头，逐月淡入淡出等于让日历全程半透明地闪；飞行中没人看得
-          清日历，落地后 `updateSpy()` 再补一次淡入就够了 —— 高亮条照旧一路跟着走。 */
     var calSwapping = false, calPending = null;
     function swapCal(mkey) {
       if (!calYears[mkey] || mkey === curMKey || jumping) return;
@@ -1244,10 +919,9 @@
           cal.classList.remove('is-swap');
           calSwapping = false;
         });
-      }, 170);                                    /* = .is-swap 的 .18s，留一点余量 */
+      }, 170);
     }
 
-    /* 落一张月历（周一开头；有记日子点亮、可点击跳当天）。纯重建，不带动画。 */
     function buildCal(mkey) {
       var m = calYears[mkey];
       if (!m) return;
@@ -1266,62 +940,52 @@
       });
 
       var first = new Date(m.y, m.m - 1, 1);
-      var lead = (first.getDay() + 6) % 7;          /* 周一起排 */
+      var lead = (first.getDay() + 6) % 7;
       var dim = new Date(m.y, m.m, 0).getDate();
       var i;
       for (i = 0; i < lead; i++) grid.appendChild(el('span', 'dy-cal-d'));
       for (i = 1; i <= dim; i++) {
         var key = m.y + '-' + pad(m.m) + '-' + pad(i);
-        var d = el('span', 'dy-cal-d' + (calCounts[key] ? ' has' : ''), String(i));
+        var d = el(calCounts[key] ? 'button' : 'span', 'dy-cal-d' + (calCounts[key] ? ' has' : ''), String(i));
         if (calCounts[key]) {
+          d.type = 'button';
           d.setAttribute('data-date', key);
           d.title = (m.y !== topYear ? m.y + '年 ' : '') + m.m + '月' + i + '日 · ' + calCounts[key] + ' 条';
+          d.setAttribute('aria-label', d.title);
         }
         grid.appendChild(d);
       }
+
+      for (i = lead + dim; i < 42; i++) grid.appendChild(el('span', 'dy-cal-d'));
       cal.appendChild(grid);
     }
 
-    /* ---------- 目录跳转 v9.6：自绘缓动滚动 + 落地入场 ----------
-       为什么不用 scrollIntoView({behavior:'smooth'})：
-         同一次跳跃（点「二月」，8475px，1440×900，用 CDP screencast 抓**真呈现帧**
-         再量 scrollY）：原生 smooth 落定 **1451ms**，而且节奏是"先甩后爬"——
-         走过一半距离只用掉 **28%** 的时间，剩下一半靠 72% 的时间慢慢挪；
-         本实现落定 **885ms**，半程落在 **51%** 的时间上，是一条对称的 S 曲线。
-         ⚠️ 所以理由不是"原生太快"（它反而慢 64%），是**不可控 + 节奏错**：时长与
-            曲线由引擎定，跨整屏时观感是被甩过去、后半程又拖。这里与站内
-            script.js 的 smoothScrollTo 用**同一条** easeInOutCubic，时长按距离算
-            （450~950ms）⇒ 手感与全站一致，曲线的尾巴长、落地不发飘。
-         ⚠️ 起手先 `__wheelPause()`：那个引擎的 rAF lerp 也在写 scrollY，
-            不停掉就是两套滚动互相追（与站点抽屉关后滚顶前的处理同一招）。
-         ⚠️ 用户一动滚轮/手指/方向键就**立刻交出控制权**（cancelJump）——
-            程序化滚动再好看，也不该跟用户抢。 */
     var jumpRaf = null, jumping = false;
-    /* silent：scrollToY 换段时调它，只收尾不补绘（那一刻正要开新的一段，补绘是白干）。 */
+
     function cancelJump(silent) {
       if (jumpRaf !== null) { cancelAnimationFrame(jumpRaf); jumpRaf = null; }
       if (jumping) {
         jumping = false;
-        if (!silent) updateSpy();   /* 用户接管 / 被打断：月历得补上落点那一月 */
+        if (!silent) updateSpy();
       }
     }
     function onUserScrollInput() { cancelJump(false); }
     function scrollToY(targetY, onLand) {
-      cancelJump(true);                                   /* 上一段立即让位 */
-      if (window.__wheelPause) window.__wheelPause();
-      jumping = true;                                     /* 飞行中月历不重绘（见 swapCal） */
+      cancelJump(true);
+      jumping = true;
       var startY = window.scrollY || window.pageYOffset;
       var maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
       targetY = Math.max(0, Math.min(maxY, targetY));
       var d = targetY - startY;
-      if (Math.abs(d) < 1) { window.scrollTo(0, targetY); jumping = false; onLand(); return; }
-      var duration = Math.min(950, Math.max(450, 320 + Math.abs(d) / 4.2));   /* ms */
+      if (Math.abs(d) < 1 || matchMedia('(prefers-reduced-motion: reduce)').matches) { window.scrollTo(0, targetY); jumping = false; onLand(); return; }
+      var duration = Math.min(950, Math.max(450, 320 + Math.abs(d) / 4.2));
       var t0 = performance.now();
       function ease(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
       function frame(now) {
         var t = Math.min(1, (now - t0) / duration);
         window.scrollTo(0, startY + d * ease(t));
         if (t < 1) { jumpRaf = requestAnimationFrame(frame); }
+
         else { jumpRaf = null; jumping = false; onLand(); updateSpy(); }
       }
       jumpRaf = requestAnimationFrame(frame);
@@ -1330,48 +994,17 @@
     window.addEventListener('touchstart', onUserScrollInput, { passive: true });
     window.addEventListener('keydown', onUserScrollInput);
 
-    /* 落地入场：目标那一「天」= 日期头 + 紧随其后的条目（直到下一个日期头）。
-       ⚠️ 条目是日期头的**兄弟**，不在它里面（render 时按文档序 append 到同一个
-          fragment）—— 所以按 nextElementSibling 往后走，别去 querySelector。 */
-    var arriveTimer = null, arriveNodes = [];
-    function clearArrive() {
-      if (arriveTimer) { clearTimeout(arriveTimer); arriveTimer = null; }
-      arriveNodes.forEach(function (n) {
-        n.style.animationDelay = '';
-        /* 2026-09-27 第五轮：淡现在由 `script.js` 每帧按**位置**写 inline opacity，
-           落地那一刻的元素本来就判定为「到位」（它的坡只有自身高那么窄，日期头 20px）
-           ⇒ 这里不需要再钉任何终态，把 delay 与 `dy-arrive` 清掉就够。 */
-        n.classList.remove('dy-arrive');
-      });
-      arriveNodes = [];
-    }
-    function arriveGroup(h) {
-      clearArrive();
-      var group = [h], n = h.nextElementSibling;
-      while (n && !n.classList.contains('dy-day')) {
-        if (n.classList.contains('dy-item')) group.push(n);
-        n = n.nextElementSibling;
-      }
-      group.forEach(function (x, i) {
-        x.style.animationDelay = (i * 55) + 'ms';
-        x.classList.add('dy-arrive');
-      });
-      arriveNodes = group;
-      arriveTimer = setTimeout(clearArrive, (group.length - 1) * 55 + 520 + 80);
-    }
-    /* 跳到某个日期头：算好落点（扣掉 CSS 的 scroll-margin-top，别在 JS 里再抄一遍
-       那个 88），滚过去，落地时才闪 + 入场 —— 原来闪是在点击瞬间就放，滚到的时候
-       半场已经结束了。 */
     function jumpToDay(h) {
       var mt = parseFloat(getComputedStyle(h).scrollMarginTop) || 0;
       var y = h.getBoundingClientRect().top + (window.scrollY || window.pageYOffset) - mt;
-      scrollToY(y, function () { flashDay(h); arriveGroup(h); });
+      scrollToY(y, function () { flashDay(h); });
     }
 
-    /* 索引点击：文字月份 → 跳到该月最早一天；日历有记日 → 跳到当天 */
-    function flashDay(h) {
-      var prev = document.querySelector('.dy-day.flash');
+    function flashDay(sec) {
+      var prev = document.querySelector('.dy-day-head.flash');
       if (prev) prev.classList.remove('flash');
+      var h = sec && (sec.classList.contains('dy-day-head') ? sec : sec.firstElementChild);
+      if (!h) return;
       h.classList.add('flash');
       setTimeout(function () { h.classList.remove('flash'); }, 900);
     }
@@ -1379,7 +1012,7 @@
       var row = e.target.closest ? e.target.closest('.dy-ml-row') : null;
       if (row) {
         var mk = row.getAttribute('data-mkey');
-        setActiveMonth(mk);        /* 右栏立刻反应（目录高亮 + 月历换月），页面再滑过去 */
+        setActiveMonth(mk);
         var h = document.querySelector('.dy-day[id^="dy-d-' + mk + '"]');
         if (h) jumpToDay(h);
         return;
@@ -1390,17 +1023,43 @@
       if (hd) jumpToDay(hd);
     });
 
-    /* 目录高亮 + 单月历切换：滚动时标出当前所在月份 */
+    var SPY_LINE = 190, SPY_BACK = 14;
+
+    function syncSpyLine() {
+      var d = document.querySelector('.dy-day');
+      var v = d ? parseFloat(getComputedStyle(d).scrollMarginTop) : NaN;
+      var nav = document.getElementById('nav');
+      SPY_LINE = (isFinite(v) && v > 0) ? v : ((nav && nav.offsetHeight) || 94) + 18;
+    }
+
+    var curDayEl = null;
+
+    var dayNodes = [];
+
+    function collectExit() {
+      dayNodes = document.querySelectorAll('.dy-day[id^="dy-d-"]');
+    }
+
     function updateSpy() {
-      var marks = document.querySelectorAll('.dy-day[id^="dy-d-"]');
+      var marks = dayNodes.length ? dayNodes : document.querySelectorAll('.dy-day[id^="dy-d-"]');
       if (!marks.length) return;
       var cur = null;
       Array.prototype.forEach.call(marks, function (m) {
-        if (m.getBoundingClientRect().top <= 190) cur = m;
+        var r = m.getBoundingClientRect();
+
+        if (r.top <= SPY_LINE + 1) cur = m;
       });
       if (!cur) cur = marks[0];
-      setActiveMonth(cur.id.slice(5, 12));          /* 'dy-d-2026-08-30' → '2026-08' */
+      if (curDayEl && cur !== curDayEl &&
+          Array.prototype.indexOf.call(marks, cur) <
+          Array.prototype.indexOf.call(marks, curDayEl) &&
+          curDayEl.getBoundingClientRect().top <= SPY_LINE + SPY_BACK) {
+        cur = curDayEl;
+      }
+      curDayEl = cur;
+      setActiveMonth(cur.id.slice(5, 12));
     }
+
     var spyPending = false;
     function onScrollSpy() {
       if (spyPending) return;
@@ -1412,7 +1071,6 @@
     }
     document.addEventListener('scroll', onScrollSpy, { passive: true });
 
-    /* ---------- 长文折叠：展开 ↔ 收起 双向切换（v9.7） ---------- */
     function setupCollapse() {
       var maxLines = window.innerWidth <= 600 ? 4 : 6;
       var lh = parseFloat(getComputedStyle(document.documentElement).fontSize) * 1.9;
@@ -1424,7 +1082,6 @@
         var userExpanded = t.dataset.expanded === '1';
         if (!need && !userExpanded) return;
 
-        /* 需要折叠 or 用户已手动展开 → 都挂按钮（当前状态决定文案） */
         if (need && !userExpanded) t.classList.add('collapsed');
         var btn = el('button', 'dy-expand', t.classList.contains('collapsed') ? '展开全文' : '收起');
         btn.type = 'button';
@@ -1439,21 +1096,6 @@
       });
     }
 
-    /* ---------- 灯箱：共享引擎（assets/js/lightbox.js）----------
-       引擎（换图 / 出-进淡滑 / 拖动跟手 / 圆点 / 触控板手势 / 环形 / 手机横屏）
-       全在共享文件里，本页只留一句话：**点哪一格就开哪一格显示的那张**。
-
-       v11.6（2026-09-14，主人「点击+3显示图片错误，显示的不是对应图片」）：
-       这里原来对「+N 更多」格做 `idx += 1`（跳到"第一张没在网格里露出的照片"，
-       照朋友圈习惯），于是格子里明明显示的是第 9 张（09-bookshelf-cat），点开却是
-       第 10 张（10-game-event）—— 看得见的那张跟点开的那张对不上。
-       规则改成一句话：**点哪一格就打开那一格【里显示的那张】**，
-       没露出来的往右滑即可看到（圆点数本来就是全部张数）。
-
-       ⚠️ 为什么挂在 DOMContentLoaded 上：引擎是 defer 的，本页这段内联脚本不是 ——
-          内联脚本执行时 window.RMLightbox 还不存在。defer 脚本全部跑完才轮到
-          DOMContentLoaded，在这里绑才拿得到引擎
-          （顺序反了会静默绑不上：点图一点反应都没有，控制台也不报错）。 */
     document.addEventListener('DOMContentLoaded', function () {
       if (!window.RMLightbox) return;
       document.addEventListener('click', function (e) {
@@ -1468,15 +1110,18 @@
       });
     });
 
-    /* ---------- 启动 ----------
-       v11：同步优先。数据随文档解析到位时直接渲染 —— 首帧就是完整内容流，
-       跨文档过渡的新页快照因此带的是整页（不再是「页头 + 空白」）。 */
     function start(posts) {
       render(posts);
+      collectExit();
       setupCollapse();
+      syncSpyLine();
       updateSpy();
-      /* 进 / 出场的淡入淡出由 `script.js` 的 `pass()` 负责（全站同一套），
-         本页不再自己挂观察者、也不再等 `page-ready`：条目建好就直接由那一趟 pass 定状态。 */
+
+      if (window.ResizeObserver) {
+        var sideEl = document.getElementById('dySide');
+        if (sideEl) new ResizeObserver(syncSideTop).observe(sideEl);
+      }
+
     }
     function bootFail(err) {
       console.error('[posts] 加载失败：', err,
@@ -1491,11 +1136,14 @@
 
     var rt;
     window.addEventListener('resize', function () {
+      syncSideTop();
+      syncSpyLine();
+      updateSpy();
       clearTimeout(rt);
       rt = setTimeout(function () {
         Array.prototype.forEach.call(document.querySelectorAll('.dy-text[data-done]'), function (t) {
           delete t.dataset.done;
-          /* 只回退到“默认折叠态”：手动展开过的（data-expanded=1）保留展开 */
+
           if (t.dataset.expanded !== '1') t.classList.remove('collapsed');
           var n = t.nextElementSibling;
           if (n && n.classList.contains('dy-expand')) n.remove();

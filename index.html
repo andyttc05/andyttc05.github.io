@@ -1,40 +1,26 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-scroll="native" data-page-node-id="OPYeNF5CXU3OHtBAf4V2fg">
-<!-- 滚动触感（2026-09-21 主人"网页滑动手感调回和普通页面的滑动手感一样"）：全站写
-     data-scroll="native" —— 退回浏览器原生滚动，script.js 开头那套自研滚轮平滑整体让位。
-     该属性就是那套引擎的逃生开关：写了它引擎直接 return，连 __wheelLock/__wheelPause
-     都不注册（调用方都有 if 守卫）。历史：09-07 曾在子页面写它，09-14 撤销过一次，
-     09-21 按主人要求再统一收回原生。 -->
-<head data-page-node-id="6BpsEB1rhLzKyZdUBf0bDC">
-<meta charset="UTF-8" data-page-node-id="VxbBySPFF1JOtCLE5dZEQn">
+<html lang="zh-CN" data-scroll="native">
+
+<head>
+<meta charset="UTF-8">
 <meta name="color-scheme" content="light dark">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" data-page-node-id="t7tWJ4xmspCLYUV1J3V9yE">
-<meta name="description" content="时雨时猫的个人编程主页，从零开始学编程的旅程记录" data-page-node-id="k1W8VUpDT1xlw3GmM1P7NF">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" data-page-node-id="lGXhCNWpKuU7TTBvfelLkj">
-<meta name="theme-color" content="#131a26" media="(prefers-color-scheme: dark)" data-page-node-id="kjjmZtaQQgPGg6044ZlQnF">
-<meta name="apple-mobile-web-app-capable" content="yes" data-page-node-id="JYX8tvsYaE4SwPOuChB373">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" data-page-node-id="Wu7IVQ75T7fcE7GsNXmnmi">
-<meta name="apple-mobile-web-app-title" content="rain.meow" data-page-node-id="zQyXc0QyBLW6Sd5suhib1Y">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="description" content="时雨时猫的个人编程主页，从零开始学编程的旅程记录">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131a26" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="rain.meow">
+<link rel="canonical" href="https://andyttc05.github.io/">
 <title>rain.meow</title>
-<!-- 导航观感三件套（2026-09-13 主人"参考 tblog.mmzhiku.xyz，优化加载体验与闪烁"）
-     ① html 底色内联在 head：style.css 到达前也不会白闪（深色用户不再先白一下）；
-        ⚠️ 2026-09-26：亮色串 #ffffff → #f5f5f7。它必须等于 style.css 的 `--color-canvas`
-        （画布），**不是** --color-paper —— 两边不同值就会先闪一下 10 级的白。
-     ② 站内导航判据：从站内某页点进来（referrer 同源，或用会话标记 rm-visited
-        兜底）时给 <html> 加 .nav-instant，
-        全屏加载页连第一帧都不画（display:none 见 assets/css/loader.css），
-        加载页只留给会话的第一次进入做品牌落地；
-     ③ speculationrules：悬停站内链接即预取下一页，点击时文档已在 HTTP 缓存里。
-     三者都是渐进增强 —— 不支持的浏览器原样走老行为。 -->
+
 <style>
-  /* color-scheme 写在这里（与 style.css 那两条同值）：它决定**浏览器自己**画的那层底色 ——
-     刷新时 style.css 还没到货的那一帧、以及滚动越界的区域都吃它。style.css 里那两条要等
-     CSS 到货才生效，刷新时来不及 ⇒ 深色用户在浅色系统下会先闪一下白。 */
+
   html { background: #eef3fb; color-scheme: light; }
   html.theme-dark { background: #131a26; color-scheme: dark; }
 </style>
 <style id="early-vt">
-/* early-vt: 跨文档过渡的动画定义提前到 head（改这 7 行要连 style.css 一起看）*/
+
 @view-transition { navigation: auto; }
 ::view-transition-group(root) { background: var(--color-canvas, #eef3fb); }
 ::view-transition-old(root) { animation: nav-vt-out 450ms ease both; }
@@ -47,9 +33,7 @@
   (function () {
     var de = document.documentElement;
     var internal = false;
-    /* ① 主判据 referrer 同源 = 从站内某页点进来。不依赖任何存储、同步可读 ——
-       实测 sessionStorage 在本页 head 里偶发取不到（12 次里 2 次抛错），
-       所以存储只当兜底，不当主判据。 */
+
     try {
       if (document.referrer) {
         var a = document.createElement('a');
@@ -57,59 +41,28 @@
         internal = a.origin === location.origin;
       }
     } catch (e) {}
-    /* ② 本次会话已经看过至少一页：referrer 被策略剥掉（外部 no-referrer 等）时兜底 */
+
     try {
       if (sessionStorage.getItem('rm-visited') === '1') internal = true;
       else if (!document.prerendering) sessionStorage.setItem('rm-visited', '1');
     } catch (e) {}
-    /* ②b 存储兜底（2026-09-27）：上面 ② 在 Safari 会整段失效（sessionStorage 在本页 head 里
-       偶发抛错，本仓实测 12 次里 2 次），而 ① 对"地址栏重新回车 / 无 referrer 的自站再进"
-       也拿不到 —— 两条一起失效时，站内的一跳会被判成"外来首次访问"：加载页上来、入场重播
-       （主人「刷新时任何情况都强制有个白色底的加载动画 / 还在闪」）。
-       会话 Cookie 不跟着抛，且 Safari 封的是第三方 Cookie、第一方照常读写。
-       不设 Max-Age ⇒ 会话级，语义与 ② 一致（加载页只留给"会话的第一次进入"做品牌落地）。
-       ⚠️ 它比 sessionStorage 宽一档（同浏览器会话的**新标签页**也算"已看过"）—— 这是刻意的：
-       加载页是"会话的第一次进入"的语汇，不是"每个标签页的第一次"。 */
+
     try {
       if (/(?:^|;\s*)rm-visited=1/.test(document.cookie)) internal = true;
       else if (!document.prerendering) document.cookie = 'rm-visited=1; path=/; SameSite=Lax';
     } catch (e) {}
-    /* ③ 跨文档过渡会「拍快照」的那一跳才需要把入场载体钉在终态（快照得拍到完整页）。
-       刷新**没有**过渡 ⇒ 钉了只会让首屏先画一帧完整页、下一帧又回退到入场初始态重播
-       —— 主人 2026-09-27「主页刷新时闪了一下 / 好奇怪」。所以钉子改由 `.nav-vt` 控制，刷新不给。
-       ⚠️ `.nav-instant` 本身不能省：loader.css 靠它连第一帧都不画加载页。 */
+
     var navType = '';
     try { var ne = performance.getEntriesByType('navigation')[0]; navType = ne ? ne.type : ''; } catch (e) {}
-    /* 刷新一律按"站内"处理，不看 referrer / sessionStorage —— 刷新不可能是"外来首次访问"。
-       严格隐私（referrer 被剥 + sessionStorage 不可用）下原先会判成外来 ⇒ 走冷加载那条路：
-       入场重播（新页首帧是空页）+ 幕布可能上来把入场开头吃掉 ——
-       主人 2026-09-27「还是 safari 有问题 / 主页刷新登场动画会被吞」。 */
+
     if (navType === 'reload') internal = true;
     if (internal) {
       de.classList.add('nav-instant');
       if (navType !== 'reload') de.classList.add('nav-vt');
-      /* 刷新：不重播「到达」那套**家具**入场，巨字则与"到达"共用同一套逐字弹出。
-         第十九轮（2026-09-28）主人：「从其他页切换到主页，动画正常，但在主页 command+R /
-         点击 rain.meow 刷新页面，"时雨时猫"登场动画好奇怪」⇒ 撤掉刷新专用的"巨字原地
-         逐字上浮 10px"，巨字回到 `hero-char-pop`（下面那条宽守卫 + style.css 的 .nav-reload 段）。
-         ⚠️ 刷新**没有**「到达」那 450ms 交叉淡化 ⇒ 首帧就是"标题还没弹出"的一页，随后
-            0.1~0.7s 里逐字长齐 —— 这正是主人点名的"正常"那一套；别再给刷新加遮盖 / 可见
-            起点 / 缩放（style.css 里列了五种退过的写法，改前先读）。
-         ⚠️ 家具（文字 / 立绘 / CTA）另论：自第十八轮起**首帧即终态**，不许 opacity 从 0 起 ——
-            否则就是主人 2026-09-27 说的「页面刷新还是有闪烁」（实测空页 100~170ms + 重建
-            ~600ms：把正在看的完整页切成空页再长回来）。所以这一跳唯一会变的就是标题。
-         ⚠️ 只掐刷新这一条：`.nav-vt`（快照态）与冷加载那条路一个字不动。 */
+
       else de.classList.add('nav-reload');
     }
-    /* ③ 跨文档过渡的「快照已拍」信号 —— **必须挂在 main 的 head 里**，不能留给 loader.js。
-       loader.js 是 `defer`，而 pagereveal 有时比 defer 脚本还早到（2026-09-27 实测新文档
-       +4~23ms 都有），事件先到就永远收不到 ⇒ 只好退回 setTimeout(open, 350) 兜底；那 350ms 里
-       页面停在快照态（入场载体全被压在终态，看着「已经完工」），随后整体回退重播入场
-       —— 观感就是主人说的「切换页面时开场动画会有点卡顿」。实测 HEAD 站内点击 20 跳里
-       5 跳（25%）中招，且目标页越轻越容易中。所以由本块（在样式表之前、全站逐字节相同）
-       先接住，loader.js 的 navGate 优先读 window.__rmNavVT。
-       ⚠️ 值与 `open()` 的判据同源：null = 本次没起过渡（刷新/被跳过）⇒ 立即开闸。
-       ⚠️ 本块受 tools/stamp.mjs 的 SNIPPET 检查（各页必须逐字节一致），改一处就要全站改。 */
+
     window.addEventListener('pagereveal', function (e) {
       window.__rmNavVT = (e && e.viewTransition) || null;
     });
@@ -119,24 +72,21 @@
 {"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}
 </script>
 <script>
-  /* 首屏防闪烁（2026-08-19 第三批：现代浏览器专属）
-     直接用 localStorage + matchMedia,无 typeof/try-catch 兜底
-     localStorage 在所有现代浏览器(隐私模式除外)都可用 */
-  var saved = localStorage.getItem('rainmeow-theme');
+
+  var saved;
+  try { saved = localStorage.getItem('rainmeow-theme'); } catch {}
   var dark = saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.classList.toggle('theme-dark', dark);
-  /* 同步设好 meta theme-color,避免 dark 用户首屏看到亮色地址栏闪一下 */
+
   document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#131a26' : '#ffffff');
 </script>
-<!-- 首屏防闪烁：把图标切换规则提前到内联 style，body 渲染前就生效，
-     不依赖外部 style.css（图标规则在第 367 行，CSS 没应用完时两个 SVG 会同时可见） -->
+
 <style>
   .icon-sun { display: none; }
   .icon-moon { display: block; }
   .theme-dark .icon-sun { display: block; }
   .theme-dark .icon-moon { display: none; }
-  /* 加载页关键定位（第一百四十六批）：先于 loader.css 就位 —— 首帧即全屏覆盖 + 主题底色，
-     防 loader.css 未就绪时页面内容透出；完整视觉（品牌猫 tile + 外圈 spinner）在 loader.css */
+
   #pageLoader {
     position: fixed; inset: 0; z-index: 9999;
     display: grid; place-items: center;
@@ -148,49 +98,35 @@
     color: var(--color-ink, #e8edf3);
   }
 </style>
-<link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/ibm-plex-serif-400-normal.latin.woff2" data-page-node-id="rWeoEnOg1LEiItxMVjHlKX">
-<link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/ibm-plex-serif-700-italic.latin.woff2" data-page-node-id="b5y7pZ77tz6rlvEBnI7FiD">
-<link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/ibm-plex-sans-400-normal.latin.woff2" data-page-node-id="g8eFbC3P6bGFIkhIkvFgvk">
-<link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/ibm-plex-mono-400-normal.latin.woff2" data-page-node-id="FHRny7iByF4g02ahkMPTxh">
-<!-- 本地自托管字体（第一百四十八批 2026-08-22 主人"字体一并接入"）：
-     替换 Google Fonts CDN —— woff2 本地化，latin/latin-ext 子集分段加载，
-     中文走系统字体回退（与原行为一致）；@font-face 声明见 assets/css/fonts.css -->
-<link rel="stylesheet" href="assets/css/fonts.css?v=1aa8a077dd" data-page-node-id="u1mEGNTdJn0X2YtUtHyMxy">
-<link rel="preload" as="image" href="https://pub-4a7ebf0d83dc43fe81c6d3a51b017cfc.r2.dev/images/hero/catgirl_sailor.webp?v=7" type="image/webp" fetchpriority="high" data-page-node-id="uEbjLTn7QHsmLzJxseSVHo">
-<link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg" data-page-node-id="k9MCJQfZqOv4G4CNI4cAgK">
-<!-- 全屏加载页样式（第一百四十六批 2026-08-22 主人"加载界面简洁一点"）：
-     独立于 style.css（coming-soon 页不引 style.css 也要用），三个页面共用 -->
-<link rel="stylesheet" href="assets/css/loader.css?v=5ce8d862e9" data-page-node-id="e27DsJyyEIMwfAPlv5xHl1">
-<link rel="stylesheet" href="assets/css/style.css?v=704ebf50fa" data-page-node-id="Fk7KytlheM1QPckyKnQA0a">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/ibm-plex-serif-400-normal.latin.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/ibm-plex-serif-700-italic.latin.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/ibm-plex-sans-400-normal.latin.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/ibm-plex-mono-400-normal.latin.woff2">
+
+<link rel="stylesheet" href="assets/css/fonts.min.css?v=df3fe59c4c">
+
+<link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+
+<link rel="stylesheet" href="assets/css/loader.min.css?v=41f1452c92">
+<link rel="stylesheet" href="assets/css/style.min.css?v=21197c2ae7">
+
+<link rel="stylesheet" href="assets/css/home-fluid.min.css?v=85b8baaf7a">
 
 </head>
-<body data-page-node-id="gjOkzZwhhcAGo2quk6epB4">
+<body>
 
-  <!-- 全屏加载页（第一百四十七批 2026-08-22 主人"不喜欢品牌猫 favicon 的加载页，参考
-       https://github.com/bistutzyy/taozhiyy"）：taozhiyy 同款 three-body loader ——
-       三个圆点轨道摆动 + 整体旋转的纯 CSS 动态图形（无文字无进度条无品牌图标）。
-       样式：assets/css/loader.css；逻辑：assets/js/loader.js（第一百五十五批 2026-08-23
-       改为渐进式加载：不再等图片，就绪信号 = window load + 字体就绪 —— 图片默认不阻塞
-       首屏渲染，等图只会拉长白屏；首屏 hero 立绘 fetchpriority=high 优先，视口外图全 lazy，
-       CSS .is-loaded 淡入兜底；其余决策保持：bfcache 跳过、秒开不闪、首访最短展示、
-       慢网放宽、兜底上限不锁页面；
-       就绪同时给 <html> 加 .page-ready 并派发 pageReady 事件，
-       script.js 的 hero 入场 / 打字机 / about 标题弹出都靠它才播）。
-       noscript 兜底：JS 禁用时直接隐藏加载页，页面内容照常可见。 -->
-  <!-- ⚠️ 加载幕布是设计特色，别删：只在本次会话第一次进入时露脸（站内点击 / 刷新都不画）。
-       守卫见 tools/stamp.mjs 的 CURTAIN 那条 + README「加载幕布」一节。 -->
-  <div id="pageLoader" role="status" aria-label="页面加载中" data-page-node-id="O1Hd7yoSdvSI1FpVgkT7wc">
-    <div class="page-loader-three" aria-hidden="true" data-page-node-id="FtVXHE4oYShvbKlAEGAAQo">
-      <div class="page-loader-dot" data-page-node-id="0F2pBlOn8pZC36uIovrPjO"></div>
-      <div class="page-loader-dot" data-page-node-id="uFKm0TlJNcRaobC9phogdD"></div>
-      <div class="page-loader-dot" data-page-node-id="hjrURI7UObdm3or2fVq6dA"></div>
+  <div id="pageLoader" role="status" aria-label="页面加载中">
+    <div class="page-loader-three" aria-hidden="true">
+      <div class="page-loader-dot"></div>
+      <div class="page-loader-dot"></div>
+      <div class="page-loader-dot"></div>
     </div>
   </div>
-  <noscript data-page-node-id="D3y8Kgh46L4vyAQF4rBNyr"><style>#pageLoader{display:none}</style></noscript>
+  <noscript><style>#pageLoader{display:none}</style></noscript>
   <script>
-    /* 第一百四十五批兜底：loader.js 未加载/异常时（defer 脚本被屏蔽、CDN 404 等），
-       load+2s 后强制解除加载页 —— 页面绝不因加载页而不可见。
-       正常路径 loader.js 已先完成，此段检查 .page-ready 幂等跳过。 */
+
     window.addEventListener('load', function () {
       setTimeout(function () {
         var loader = document.getElementById('pageLoader');
@@ -205,274 +141,185 @@
     });
   </script>
 
-  <!-- a11y: 键盘 / 屏读用户跳过 nav 直接到内容（视觉上 :focus-visible 时显示，平时 sr-only 隐藏） -->
-  <a href="#hero" class="skip-link" data-page-node-id="l5WyHkQm6Y47MLKYwO6CBw">跳到主要内容</a>
+  <a href="#hero" class="skip-link">跳到主要内容</a>
 
-  <!-- 页面滑动进度条：固定在最顶部，压在 nav 上沿；宽度由 JS 按滚动进度 scaleX 驱动 -->
-  <div class="scroll-progress" id="scrollProgress" aria-hidden="true" data-page-node-id="W68H4Pdf38Xn5UZDUee1hL"></div>
+  <canvas id="homeFluid" class="home-fluid is-static" aria-hidden="true"></canvas>
 
-  <nav class="nav" id="nav" data-page-node-id="CDs5FBDAOJJVMeNWgqGJjS">
-    <div class="nav-inner" data-page-node-id="pHnM0zEpgmurmsBt2BVtz1">
-      <a href="index.html" class="nav-brand" aria-label="rain.meow 主页" data-page-node-id="a80kuM3BZ1SVQ5nGii2o09">rain.meow</a>
-      <ul class="nav-links" data-page-node-id="NGgkifAAcZTpewhK4MAIN1">
-        <li class="nav-hover-indicator" aria-hidden="true" data-page-node-id="iXXWOrEz5dfQ1AVDqCR3GY"></li>
-        <li data-page-node-id="IzX6gGpi7zNeUBlOmntTif"><a href="pages/projects.html" data-page-node-id="CTAuBfEA3AUFPAZi5RZVCN">项目</a></li>
-        <li data-page-node-id="XuikBJn1ymCKYkNuBMHGbr"><a href="pages/posts.html" data-page-node-id="JjjByfBRzjSOW436zSgvn7">动态</a></li>
-        <li data-page-node-id="xHQmLytsS0Egkwn8dnJxNd"><a href="pages/photos.html" data-page-node-id="YSKvNUAVdWSYxrzqnONBEG">照片</a></li>
-        <li data-page-node-id="zitCpmh0dhZXNSnvKhAXYX"><a href="pages/about.html" data-page-node-id="DaFrx3EtWNr3MKNiLacAJb">关于</a></li>
-      </ul>
-      <div class="nav-actions" data-page-node-id="mDuUW5uXqfya5uvfVL2iOc">
-        <span class="nav-actions-indicator" aria-hidden="true" data-page-node-id="Ej8ELeQtGLKq4NGPE7HFq5"></span>
-        <button class="nav-icon" id="themeToggleDesktop" aria-label="切换主题" data-page-node-id="u8y5ELUWhMwo6oBvTxmAbU">
-          <svg class="icon-moon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="LJiFoEVZMSpc0lI7qNNsZE"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" data-page-node-id="yRzauhxPZGPJGHwq2XPafX"/></svg>
-          <svg class="icon-sun" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="PQASqtGjnM4JBQXr28KIsb"><circle cx="12" cy="12" r="5" data-page-node-id="3rJskUbtuWDSj31WRX3qFq"/><line x1="12" y1="1" x2="12" y2="3" data-page-node-id="HgGKoUwbp2AXxonoidl5bc"/><line x1="12" y1="21" x2="12" y2="23" data-page-node-id="M9dp06BW5L8zQzUXiITsvW"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64" data-page-node-id="10k0Ys36cFB9sSgeGHBe0C"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78" data-page-node-id="UwWfDfD7qhDUJvww8k4B0W"/><line x1="1" y1="12" x2="3" y2="12" data-page-node-id="lGPKlDlAWiVD3VtOO6WxPo"/><line x1="21" y1="12" x2="23" y2="12" data-page-node-id="doo5KAcuNsAwBkqhqQRgiY"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36" data-page-node-id="YBXnKuGhUKAxQEdE0Lqi8v"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22" data-page-node-id="cJYxeXXDXZafj7IuPwT39H"/></svg>
-          <span class="nav-icon-label" id="themeLabelDesktop" data-page-node-id="oGWCHyfyyTzE1g9gXinLj3">Dark</span>
-        </button>
-        <a class="nav-icon" id="langToggleDesktop" href="pages/coming-soon.html" aria-label="语言（建设中）" data-page-node-id="hgu28lUW593PXDwdbEZO0U">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="FQ0rlye18kBgwrvWBgtuRt"><circle cx="12" cy="12" r="10" data-page-node-id="5ziUtzDgY6TlcLym1rKM3B"/><line x1="2" y1="12" x2="22" y2="12" data-page-node-id="6wFFYnoiExdmrE3hTyvXji"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z" data-page-node-id="TuovecJlQD00vREGMqh4xF"/></svg>
-          <span class="nav-icon-label" data-page-node-id="C47Y1nE6m5HhZitkqtJiKk">EN</span>
-        </a>
-        <button class="hamburger" id="hamburgerBtn" aria-label="菜单" aria-controls="navMenu" aria-expanded="false" data-page-node-id="V6vLEQNQWClnvjKDKduHHi">
-          <span data-page-node-id="m7PySsEOSCVY58XDxHyEts"></span><span data-page-node-id="lfevnxcqcR9h1vA1IDOCbK"></span><span data-page-node-id="Xs5hIfL7AvLW24Z6sMGbKE"></span>
-        </button>
-      </div>
+  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+
+  <nav class="nav" id="nav">
+    <div class="nav-inner">
+      <a href="index.html" class="nav-brand" aria-label="rain.meow 主页">rain.meow</a>
+      <button class="menu-btn" id="hamburgerBtn" aria-label="打开目录" aria-controls="navMenu" aria-expanded="false">
+        <span class="menu-btn-textWrap" aria-hidden="true">
+          <span class="menu-btn-inner">
+            <span class="menu-btn-line">Menu</span>
+            <span class="menu-btn-line">Close</span>
+          </span>
+        </span>
+        <span class="menu-btn-dots" aria-hidden="true">
+          <span class="menu-btn-dot"></span>
+          <span class="menu-btn-dot"></span>
+        </span>
+      </button>
     </div>
   </nav>
 
-  <nav class="nav-menu" id="navMenu" aria-label="移动端菜单" aria-hidden="true" data-page-node-id="058DdelU78lj5lIom4lWv2">
-    <header class="nav-menu-header" data-page-node-id="nRsrbJ1xUwVFeMbfFWCaab">
-      <!-- 第一百零九批（2026-08-21）：从 span 改为 a —— 手机版抽屉的 rain.meow 可点击：
-           其他页 → 跳转首页；首页 → 拦截导航只关抽屉并滚回顶部 -->
-      <a class="nav-menu-brand" id="navMenuBrand" href="index.html" aria-label="返回首页并关闭菜单" data-page-node-id="03ejSTVIJ3vfikC8ADAJNj">rain.meow</a>
-      <button class="nav-menu-close" id="navMenuClose" aria-label="关闭菜单" data-page-node-id="yD3fAsm8nvHVHKngjQlvJm">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="YZvj2wItaaXnjefFWum4Jx">
-          <line x1="18" y1="6" x2="6" y2="18" data-page-node-id="hSuNW4kzs06uiuFXA01y1H"/>
-          <line x1="6" y1="6" x2="18" y2="18" data-page-node-id="sXCD6tvpe7WILuLEaf1Xxb"/>
-        </svg>
-      </button>
-    </header>
-    <div class="nav-menu-body" data-page-node-id="i9lHeQZmEZrOPc0MclQnGe">
-      <ul class="nav-menu-links" data-page-node-id="49k89hqnZmm98NES4n38bT">
-        <li data-page-node-id="9ofaiqlU1obp90HibGhD7T"><a href="pages/projects.html" data-page-node-id="aEt30pmd2CfDbAaH5qgh75"><span class="label" data-page-node-id="nuTSc4CAuBleII5LHbvlXE">项目</span><span class="arrow" data-page-node-id="KgzrfxQqEdbkxtvTGsV4mi">&rarr;</span></a></li>
-        <li data-page-node-id="1DgmPlGJqFs06zv4VpXkVO"><a href="pages/posts.html" data-page-node-id="crnzWwjYAScxReiR613MQC"><span class="label" data-page-node-id="alsVSyv9genLNHqGFBOEL5">动态</span><span class="arrow" data-page-node-id="AouyYFOgt3XWtHnSDnBXVa">&rarr;</span></a></li>
-        <li data-page-node-id="HeScVaA9nb7EWHD84iscHZ"><a href="pages/photos.html" data-page-node-id="FBFhdE9C49v5EmILDryebm"><span class="label" data-page-node-id="e362h4rs5srhfQ4BW9thda">相册</span><span class="arrow" data-page-node-id="JCKneWhu06H6XRvCPbj8Zn">&rarr;</span></a></li>
-        <li data-page-node-id="QKKwGZtlGAisnTKuhSANWP"><a href="pages/about.html" data-page-node-id="nNfMZiuHrc5DjRG0UZ2Kom"><span class="label" data-page-node-id="F0BUzjgjR45h7DtqCpYmN0">关于</span><span class="arrow" data-page-node-id="K8GhBokANmEHZhXYULmlCA">&rarr;</span></a></li>
+  <nav class="nav-menu" id="navMenu" aria-label="站内目录" aria-hidden="true">
+    <div class="menu-card menu-card-links">
+      <ul class="menu-links">
+        <li><a href="index.html" aria-current="page">
+          <span class="menu-link-text">主页</span>
+          <span class="menu-link-mark" aria-hidden="true"><span class="menu-link-dot"></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </a></li>
+        <li><a href="pages/projects.html">
+          <span class="menu-link-text">项目</span>
+          <span class="menu-link-mark" aria-hidden="true"><span class="menu-link-dot"></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </a></li>
+        <li><a href="pages/posts.html">
+          <span class="menu-link-text">动态</span>
+          <span class="menu-link-mark" aria-hidden="true"><span class="menu-link-dot"></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </a></li>
+        <li><a href="pages/photos.html">
+          <span class="menu-link-text">照片</span>
+          <span class="menu-link-mark" aria-hidden="true"><span class="menu-link-dot"></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </a></li>
+        <li><a href="pages/about.html">
+          <span class="menu-link-text">关于</span>
+          <span class="menu-link-mark" aria-hidden="true"><span class="menu-link-dot"></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </a></li>
       </ul>
     </div>
-    <footer class="nav-menu-footer" data-page-node-id="CnYZ0FFySk4DTddtz1pxEJ">
-      <button class="nav-menu-action" id="themeToggle" aria-label="切换主题" data-page-node-id="pfN2CkhxF4pDrKe6BEcAZo">
-        <span class="nav-menu-action-hit" data-page-node-id="MCQHoHFT7nq8dFgII9hh8Y">
-          <svg class="icon-moon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="bnHqFcUegLna80C0fIM68k"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" data-page-node-id="Ety7fQHIaqws0HPqNInelF"/></svg>
-          <svg class="icon-sun" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="35bD6RQHhkthdMFMKTx8Pc"><circle cx="12" cy="12" r="5" data-page-node-id="LptzV1HV7LBGTHtc6cD4Ip"/><line x1="12" y1="1" x2="12" y2="3" data-page-node-id="iXx9VYIrTqw5hdCiEq8bOi"/><line x1="12" y1="21" x2="12" y2="23" data-page-node-id="QBsOq99IEWOPDsw6k57oJ0"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64" data-page-node-id="IDtY9ToW8nxklXL3QpxdGa"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78" data-page-node-id="l9W1dWd9m07wM2Wo5jewdK"/><line x1="1" y1="12" x2="3" y2="12" data-page-node-id="bchVrGJ3SqgVcT17iphHVK"/><line x1="21" y1="12" x2="23" y2="12" data-page-node-id="rzVH0tl9FpsWPerTabNZLA"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36" data-page-node-id="TphJwlIli57V6UIfAMoCc3"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22" data-page-node-id="Zk7bN6qIxn2f5RKURsqhFC"/></svg>
-          <span id="themeLabelMobile" data-page-node-id="b3kJnOrFzmxt1ww3NVFBto">Dark</span>
+    <div class="menu-card menu-card-tools">
+      <button class="menu-tool" id="themeToggle" type="button" aria-label="切换主题">
+        <span class="menu-tool-icon" aria-hidden="true">
+          <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+          <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
         </span>
+        <span class="menu-tool-label" id="themeLabelMobile">Dark</span>
       </button>
-      <a class="nav-menu-action" id="langToggleMobile" href="pages/coming-soon.html" aria-label="语言（建设中）" data-page-node-id="GGN4mJFRaJBrX2u63TCwpN">
-        <span class="nav-menu-action-hit" data-page-node-id="CBUzmtJpZB9EkuxhGkG7AW">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="FGGR24rbGjz5QY3EKK3Ay7"><circle cx="12" cy="12" r="10" data-page-node-id="vVlEuqEbvGYUpY6MhlEsYU"/><line x1="2" y1="12" x2="22" y2="12" data-page-node-id="veLVD7vw4S9v4BwGVHTIvT"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z" data-page-node-id="CtEeh3iWPth1CxMizs1pfq"/></svg>
-          <span data-page-node-id="gOlsmn70QDH1b0TefXwuiv">EN</span>
-        </span>
-      </a>
-    </footer>
+    </div>
   </nav>
 
-<main data-page-node-id="G6yPupKQumiA3wyMbtWftf">
-  <!-- === Hero 区：二次元风格 · 左内容 + 右立绘 · 电影感转场 === -->
-  <section class="hero" id="hero" data-page-node-id="MDXZn1FJRRySMBXdBqkaCW">
-    <!-- 左：内容 -->
-    <div class="hero-text" data-page-node-id="wJ4zDfgEp2OtO6wP8j0bV9">
-      <!-- 第一层：眉标 + 主标题（最重，品牌层） -->
-      <div class="hero-layer hero-layer-1" data-page-node-id="OlOlL7Ay4FJufxlQq20IS8">
-        <p class="hero-welcome" data-page-node-id="eq0Z7jj2LDugQGsAGulNUL">WELCOME TO</p>
-        <h1 class="hero-title" data-page-node-id="kvjNDYHL7lzfGJbPnrlUDg">
-          <span class="hero-title-text" aria-label="时雨时猫" data-page-node-id="CGwiKJFmURtl3D9nETgoxW"><span class="hero-title-char" data-page-node-id="RD1GapEc8KampabMrXZv9c">时</span><span class="hero-title-char" data-page-node-id="mq2qzEzIJC2v88kHxAncDU">雨</span><span class="hero-title-char" data-page-node-id="FnIO5BuEF5jb1CTIU6sBqA">时</span><span class="hero-title-char" data-page-node-id="pug2ebAeqnuXTb0G7COPTk">猫</span></span>
-        </h1>
-      </div>
-      <!-- 第二层：副标题 + 打字机（中等，内容层） -->
-      <div class="hero-layer hero-layer-2" data-page-node-id="IAyL1svcodVqyRGfrp44Yk">
-        <p class="hero-sub" data-page-node-id="o1jA8QSx1USxWGE3hXjPbw">在雨里编程，在代码里听雨。记录从零到一的成长，也分享每一个晴朗的日常。</p>
-        <p class="hero-type" aria-label="循环播放的句子" data-page-node-id="uvVl64n7zPxxFUhxVp44YG">
-          <span class="hero-type-text" id="typewriter" aria-live="off" data-page-node-id="Hb6BfdB8BkwH2VCmBhxNY5">时雨时猫，雨落，码落。</span><span class="hero-type-caret" aria-hidden="true" data-page-node-id="LQtA5qOUEssYcn2vUCFsEH"></span>
-        </p>
-      </div>
-      <!-- 第三层：CTA（来认识本猫）—— 实色按钮，紧接叙事内容，承接阅读冲动
-           第一百二十批（2026-08-21）：位置从 meta 之后上移到打字机之后、meta 之前。
-             原顺序：标题→副标题→打字机→meta→按钮
-             新顺序：标题→副标题→打字机→按钮→meta
-             理由：(1) CTA 是「叙事型引导」（来认识本猫），承接副标题的情绪最自然；
-                   (2) F 型阅读流中按钮落在第一焦距区，无需滚到 meta 才看到；
-                   (3) meta（时钟/天气）属状态信息，与 CTA 在视觉层级上不竞争权重。 -->
-      <a class="hero-cta" href="pages/about.html" data-page-node-id="AStQdv8HXmhbpF5NwQu8ts">
-        <span class="hero-cta-flip" data-page-node-id="GQPkWx5I4m8HZaeuf0rmlQ">
-          <span class="hero-cta-face hero-cta-front" data-page-node-id="VTMw2A2dxBYbRZxsbM3xZM">来认识本猫</span>
-          <span class="hero-cta-face hero-cta-back" aria-hidden="true" data-page-node-id="zYCiyiheNx7lGZ4W0icBud">来认识本猫</span>
-        </span>
-        <span class="hero-cta-arrow" aria-hidden="true" data-page-node-id="dm6dboASysQdzjxufFeak8">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="GUYq32F9tHVA870nmqV7ZH"><path d="M5 12h14M13 5l7 7-7 7" data-page-node-id="cyLJWVBAQ6aBeUB7TD2LQm"/></svg>
-        </span>
-      </a>
-      <!-- 第四层：meta（最轻，状态层）—— 时钟 + 问候 + 日期/位置/天气 -->
-      <div class="hero-layer hero-layer-3" data-page-node-id="AJX3UIEJANDcqDySuZjYBP">
-        <p class="hero-meta-line" data-page-node-id="xDLNxa6jcmw20Hipuvzfrr">
-          <span id="heroTime" data-page-node-id="ipHMwi3oRx4BgPUWcJTVZM">--:--:--</span>
-          <span class="hero-greet" id="heroGreet" data-page-node-id="ohRiQVSAjEFW22xqo0pP7D">安安</span>
-        </p>
-        <p class="hero-meta-line" data-page-node-id="ZeJGGCHSS87VnG2zRF1kXr">
-          <span id="heroDate" data-page-node-id="JdDJ15Il9wj4puX37q9DcH">----年--月--日</span><span class="hero-meta-sep" aria-hidden="true" data-page-node-id="j2o0OodpBfdBOBL21Ib3yh">·</span>
-          <span id="heroLoc" data-page-node-id="MSbSPfoJOojXcvXrmKRgwp">香港</span><span class="hero-meta-sep" aria-hidden="true" data-page-node-id="GjL400H7JN5fSycZOgY8gn">·</span>
-          <span id="heroWeather" data-page-node-id="r9FXUGNZjW7paJ87n3ilON">天气 --</span>
-        </p>
-      </div>
-    </div>
+  <main>
+    <section class="hero" id="hero">
 
-    <!-- 右：立绘卡片（微歪 + 后置双层柔光 echo + 左下打底）
-         2026-08-17：经多批视频优化在移动端仍卡，最终落地为 catgirl_sailor.webp 静态图
-         第一百五十五批：fetchpriority=high + <link rel=preload> 已是首屏最高优先级，
-         正常网络与 window.load 几乎同时到位；CSS .is-loaded 兜底淡入，未到时透明占位 -->
-    <div class="hero-art" data-page-node-id="fGPSx1BnrwKCDIoIyVAh7X">
-      <div class="hero-art-base" aria-hidden="true" data-page-node-id="uOEFWt57lwcGLNmED47LcH"></div>
-      <div class="hero-art-card" data-page-node-id="FokWfY8P71HQgNPlrtoCd3">
-        <img class="hero-art-img"
-          src="https://pub-4a7ebf0d83dc43fe81c6d3a51b017cfc.r2.dev/images/hero/catgirl_sailor.webp?v=7"
-          width="1280" height="1024"
-          alt="雨中的少女立绘"
-          decoding="async" fetchpriority="high" data-page-node-id="0jVN5GrEncx8NrgQVJqlRv">
+      <div class="hero-panel">
+        <div class="hero-text">
+          <div class="hero-main">
+
+            <div class="hero-head">
+              <p class="hero-welcome">WELCOME TO</p>
+              <h1 class="hero-title">
+                <span class="hero-title-text" aria-label="时雨时猫"><span class="hero-title-char">时</span><span class="hero-title-char">雨</span><span class="hero-title-char">时</span><span class="hero-title-char">猫</span></span>
+              </h1>
+            </div>
+
+            <a class="hero-cta" href="pages/about.html">
+              <span class="hero-cta-flip">
+                <span class="hero-cta-face hero-cta-front">来认识本猫</span>
+                <span class="hero-cta-face hero-cta-back" aria-hidden="true">来认识本猫</span>
+              </span>
+              <span class="hero-cta-arrow" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+              </span>
+            </a>
+          </div>
+
+          <div class="hero-meta">
+            <p class="hero-meta-line">
+              <span id="heroTime">--:--:--</span>
+              <span class="hero-meta-sep" aria-hidden="true">·</span>
+
+              <span class="hero-meta-group">
+                <span class="hero-date" id="heroDate"></span>
+                <span class="hero-meta-sep hero-loc-sep" id="heroLocSep" aria-hidden="true" hidden>·</span>
+                <span class="hero-loc" id="heroLoc" hidden></span>
+              </span>
+            </p>
+            <p class="hero-meta-greet">
+              <span class="hero-live-dot" aria-hidden="true"></span>
+              <span class="hero-greet" id="heroGreet"></span>
+            </p>
+          </div>
+        </div>
       </div>
-    </div>
 
-    <!-- 底部滚动指示：SCROLL TO EXPLORE + 向下箭头（不可点击，2026-08-17 移除点击功能；第一百二十八批：.entered 时加入场动画——淡入上浮，最后错峰出现） -->
-    <div class="hero-scroll" aria-hidden="true" data-page-node-id="Yuj3jbDXRYJxTp0QcxoTfa">
-      <span class="hero-scroll-text" data-page-node-id="Cb1jm3nwodawIsAfT6RMCd">SCROLL TO EXPLORE</span>
-      <span class="hero-scroll-arrow" aria-hidden="true" data-page-node-id="sLN4Ix7zkRIRZy81vESTQG">&darr;</span>
-    </div>
-  </section>
+      <aside class="hero-aside" aria-hidden="true">
 
-  <!-- === 过渡带：落眸笑歌触 五字目录（hero → 内容流 的 pinned 门） ===
-       外层 .story-pin 高 = 100vh + 900px 滚动区（--pin-scroll，JS 同步读取）：
-       滚到过渡带 → sticky 钉住（页面视觉不动）→ 向下滚字依次滑出 / 向上滚字依次滑入
-       → 全部字+副标题滑出后（900px 滚完）sticky 释放，才进入下一区域 -->
-  <section class="story-pin" data-page-node-id="6FYxUfTYR24jhAxTqvcGYb">
-    <section class="story-intro" id="explore" aria-label="五个瞬间，落眸笑歌触" data-page-node-id="uj8NYJlpbXjWk7QNv4S3FQ">
-      <p class="story-intro-eyebrow" data-page-node-id="oqCmqd2oiDqHU5tK81WOSm">五 · 幕 · 雨</p>
-      <p class="story-intro-glyphs" data-page-node-id="6CN8V9nbL6EVyPx83sHR0N">
-        <span class="gi" data-anim="fall" data-page-node-id="NmKhhRec8vM4xXs9KQHjzW">落</span><span class="gi-sep" aria-hidden="true" data-page-node-id="HPPcG1r2gi5eBughY7MVDS">·</span>
-        <span class="gi" data-anim="focus" data-page-node-id="8uqhqKEuF5K7FKi0UWjpR5">眸</span><span class="gi-sep" aria-hidden="true" data-page-node-id="ybyUTDblu4WUBQ47ntIIfz">·</span>
-        <span class="gi" data-anim="bloom" data-page-node-id="FXA9s3SI88XKElERAZRtSD">笑</span><span class="gi-sep" aria-hidden="true" data-page-node-id="2Jy7t89n1UMkfu2rp4bnVD">·</span>
-        <span class="gi" data-anim="swing" data-page-node-id="FvLH3FMlYuys3xuPCN5O5d">歌</span><span class="gi-sep" aria-hidden="true" data-page-node-id="VtiuMy3MlnqrdxmwAoibz8">·</span>
-        <span class="gi" data-anim="reach" data-page-node-id="RpAcswy5tdlCJl11PhJy6r">触</span>
-      </p>
-      <p class="story-intro-sub" data-page-node-id="APytdfoDMsUhrRNHeosQjH">五个瞬间，一场雨</p>
+        <div class="hero-glass"></div>
+        <div class="hero-code"><pre><span class="tok-c">// rain.meow</span>
+<span class="tok-c">// 一个小站的日常：落雨、写码、慢慢长</span>
+<span class="tok-k">const</span> rain = {
+  drops: [],
+  mood: <span class="tok-s">'calm'</span>,
+
+  fall(dt) {
+    <span class="tok-k">for</span> (<span class="tok-k">const</span> d <span class="tok-k">of</span> <span class="tok-k">this</span>.drops) {
+      d.y += d.v * dt;
+      <span class="tok-k">if</span> (d.y &gt; ground) <span class="tok-k">this</span>.splash(d);
+    }
+  },
+
+  splash(d) {
+    d.v *= <span class="tok-n">-0.4</span>;
+    <span class="tok-k">this</span>.ripple(d.x, d.y);
+    <span class="tok-k">this</span>.mood = <span class="tok-s">'soft'</span>;
+  },
+
+  ripple(x, y) {
+    <span class="tok-k">const</span> r = Math.random() * <span class="tok-n">6</span> + <span class="tok-n">2</span>;
+    rings.push({ x, y, r, age: <span class="tok-n">0</span> });
+  },
+
+  write() {
+    <span class="tok-k">let</span> lines = <span class="tok-n">0</span>;
+    <span class="tok-k">while</span> (<span class="tok-k">this</span>.inspired) {
+      lines += <span class="tok-k">this</span>.type(idea);
+      <span class="tok-k">if</span> (lines &gt; <span class="tok-n">1</span>) <span class="tok-k">return</span> <span class="tok-k">this</span>.publish(lines);
+    }
+  },
+
+  clear() {
+    <span class="tok-k">this</span>.drops.length = <span class="tok-n">0</span>;
+    <span class="tok-k">this</span>.mood = <span class="tok-s">'calm'</span>;
+  },
+};
+
+<span class="tok-k">export</span> <span class="tok-k">default</span> rain;</pre></div>
+
+        <div class="hero-geo">
+
+          <svg viewBox="0 0 828 1035" preserveAspectRatio="xMaxYMin slice" shape-rendering="geometricPrecision">
+            <path class="c-ice" d="M207 0H414V207H207ZM414 0H621V207H414ZM621 0H828V207H621ZM0 207H207V414H0ZM207 207H414V414H207ZM0 414H207V621H0ZM207 414H414V621H207ZM414 414H621V621H414ZM621 414H828V621H621ZM207 621H414V828H207ZM0 828H207V1035H0ZM207 828H414V1035H207Z"/>
+            <path class="c-mist" d="M414 207H621V414H414ZM621 207H828V414H621ZM0 621H207V828H0ZM414 621H621V828H414ZM414 828H621V1035H414ZM621 828H828V1035H621Z"/>
+            <path class="c-ultra" d="M0 0H207V207H0ZM621 621H828V828H621Z"/>
+            <path class="c-ice" d="M414 1035H621A207 207 0 0 0 414 828Z"/>
+            <path class="c-azure" d="M414 828H621A207 207 0 0 0 414 621Z"/>
+            <path class="c-mist" d="M0 207H207A207 207 0 0 0 0 0ZM414 0H621A207 207 0 0 1 414 207ZM414 414H207A207 207 0 0 1 414 207ZM0 621H207A207 207 0 0 0 0 414ZM207 414H414A207 207 0 0 1 207 621ZM828 414H621A207 207 0 0 0 828 621ZM207 621H414A207 207 0 0 1 207 828ZM621 621H828A207 207 0 0 1 621 828ZM0 1035H207A207 207 0 0 0 0 828Z"/>
+            <path class="c-ultra" d="M207 0H414A207 207 0 0 1 207 207ZM828 0H621A207 207 0 0 0 828 207ZM621 414H414A207 207 0 0 0 621 621ZM0 828H207A207 207 0 0 0 0 621ZM414 1035H207A207 207 0 0 1 414 828Z"/>
+            <path class="c-ink" d="M0 207H207A207 207 0 0 1 0 414ZM621 207H414A207 207 0 0 0 621 414ZM621 207H828A207 207 0 0 1 621 414ZM828 1035H621A207 207 0 0 1 828 828Z"/>
+            <path class="c-ice" d="M621 207A103.5 103.5 0 0 0 621 414ZM414 621A103.5 103.5 0 0 1 414 828Z"/>
+            <path class="c-azure" d="M0 0A103.5 103.5 0 0 1 0 207ZM414 0A103.5 103.5 0 0 1 414 207ZM621 207A103.5 103.5 0 0 0 828 207ZM0 621A103.5 103.5 0 0 0 207 621ZM414 828A103.5 103.5 0 0 1 414 1035Z"/>
+            <path class="c-ultra" d="M207 414A103.5 103.5 0 0 1 207 621Z"/>
+            <path class="c-ink" d="M207 0A103.5 103.5 0 0 0 414 0ZM207 414A103.5 103.5 0 0 1 414 414ZM0 621A103.5 103.5 0 0 1 207 621ZM828 414A103.5 103.5 0 0 0 828 621ZM414 621H310.5A103.5 103.5 0 0 0 414 724.5ZM621 621A103.5 103.5 0 0 0 828 621ZM0 828A103.5 103.5 0 0 1 0 1035Z"/>
+          </svg>
+        </div>
+      </aside>
     </section>
-  </section>
+  </main>
 
-  <!-- === 落眸笑歌触 · 全屏钉住滑动(5 屏) · 统一全局背景 ===
-       结构:.vs-slides(普通块) > 5 × .vslide-wrap(滚动区,高 = 100vh + --pin-ext 行程) > .vslide(sticky 钉住,全屏)
-       机制(2026-08-18 由 scroll-snap 改 sticky pin):
-         - 每屏外层 .vslide-wrap 提供额外滚动行程;内层 .vslide position:sticky top:0 → 滚动时页面不移动,钉在视口
-         - JS 按局部进度 p = (scrollY - wrapTop) / ext ∈ [0,1] scrub 字和图片:
-             入场 p∈[0, .34] 巨字/副文案/图 各自 data-anim 位移滑入 + 淡入
-             驻留 p∈[.34, .66] 全元素静止(完整观看)
-             离场 p∈[.66, 1] 元素向另一方向滑出 + 淡出 → 行程滚完 sticky 释放 → 下一屏钉住
-             最后一屏「触」例外:主页终点无交接对象,p clamp 在 .66(全显钉住收官,不播离场)
-         - 动画语义:01 落 fall(坠入) / 02 眸 focus(对焦) / 03 笑 bloom(云涌) / 04 歌 swing(摇摆) / 05 触 reach(试探)
-         - 位置对角律动:01 mr / 02 cb / 03 ml / 04 bl(2026-08-19 镜像:字左图右) / 05 cb(避免同位节奏单调)
-         - 背景透明 → 露出全屏 canvas-nest 粒子 + ribbons 飘带(全局背景统一)
-         - 字体:巨字 IBM Plex Serif / 副文案 IBM Plex Sans(与 hero 同族,不引新字体)
-         - 文字三层:巨字 .vslide-glyph + 引子 .vslide-sub + 两行诗 .vslide-poem(2026-08-18 加,
-           填充版面留白;诗行复用 sub 的 scrub 延迟淡入锚点,见 script.js el 缓存)
-         - 章节号 .vslide-meta(2026-08-19 加 scrub):Mono 数字+横线+英文 kind,随滚动自上
-           滑入/上滑出,与巨字同拍(编辑式目录编号);底部图注 .vslide-note 已移除(主人要求)
-         - 视觉图:.vslide-visual 放透明 WebP 角色立绘(https://pub-4a7ebf0d83dc43fe81c6d3a51b017cfc.r2.dev/images/vslide-{anim}.webp),
-                  object-fit:contain + align-self:end 统一底部对齐(每张图在页面底部);不引新字体 -->
-  <section class="vs-slides" id="vs-slides" aria-label="落眸笑歌触" data-page-node-id="9NoDYherIYoReasUOXwSVd">
-    <div class="vslide-wrap" data-page-node-id="s0ig1wVFMPyfarWQrxPtLH">
-      <article class="vslide" data-anim="fall"  data-pos="mr" aria-labelledby="vs-glyph-0" data-page-node-id="qe5FUfCURw0eH0vWrwZM11">
-        <div class="vslide-inner" data-page-node-id="yZNxEQXD1oTHfuSLtVzbRg">
-          <div class="vslide-meta" aria-hidden="true" data-page-node-id="p2PDd2oFvGaZi8mxMwtTDd"><span class="vslide-no" data-page-node-id="ZfeHin71U48jfOrfZpVD9L">01</span><span class="vslide-rule" data-page-node-id="EY0RZZZRwLmBJ0XV4ompHT"></span><span class="vslide-kind" data-page-node-id="CxlY3nFu1T3t2ZEpHUECKe">fall</span></div>
-          <h2 class="vslide-glyph" id="vs-glyph-0" data-page-node-id="BG24653fvf6ZS228hE9JK2"><span class="vslide-glyph-char" data-page-node-id="6uM49H0hjZwQM1O9Uew6O2">落</span></h2>
-          <p class="vslide-sub" data-page-node-id="w71jB7uLHL3by7kTwmVHPA"><span class="vslide-sub-mark" aria-hidden="true" data-page-node-id="xCFJAIcAiXFAKPdjg5osdg"></span>雨滴落下的瞬间，心里也跟着静了</p>
-          <p class="vslide-poem" data-page-node-id="xxUXb6lvqtSHAmI12QAUbH"><span class="vslide-poem-line" aria-hidden="true" data-page-node-id="kJWGXWWf8EB7605R8eTA7A"></span>檐角的雨，数着心跳<br data-page-node-id="qjRz6MzTpRHC39t8sGbxHC"><span class="vslide-poem-line" aria-hidden="true" data-page-node-id="dTmwtcpJljaDretCTZXOg7"></span>一滴，就是一整夜</p>
-          <figure class="vslide-visual" data-visual="fall" aria-hidden="true" data-page-node-id="CACoNt3LCAvtJqAT1vUHB9">
-            <img class="vslide-img" src="https://pub-4a7ebf0d83dc43fe81c6d3a51b017cfc.r2.dev/images/vslide/fall.webp?v=4" alt="" width="1000" height="860" loading="lazy" decoding="async" fetchpriority="low" data-page-node-id="vftmqojSKeR501EKIx2JFX">
-          </figure>
-        </div>
-      </article>
-    </div>
-    <div class="vslide-wrap" data-page-node-id="7BTSrkfvLNBBjwJGwlwPRQ">
-      <article class="vslide" data-anim="focus" data-pos="cb" aria-labelledby="vs-glyph-1" data-page-node-id="3ne1CTKTXajOqfVeyxECVQ">
-        <div class="vslide-inner" data-page-node-id="2a3JS76FhHX2VhTdYT8KxO">
-          <div class="vslide-meta" aria-hidden="true" data-page-node-id="J9dY0e4ERSSh2x5EZ6uVsV"><span class="vslide-no" data-page-node-id="l4UMa6o0VE9oKrAn345sMt">02</span><span class="vslide-rule" data-page-node-id="JfgahmrTG3bJTlgkhkfbic"></span><span class="vslide-kind" data-page-node-id="QuLH1tPNC54DcjwdDFURAr">focus</span></div>
-          <h2 class="vslide-glyph" id="vs-glyph-1" data-page-node-id="t7NKDdJVnDeiYKwUuws6IT"><span class="vslide-glyph-char" data-page-node-id="aoBTuZEtfhcX5VGzAaZ8HA">眸</span></h2>
-          <p class="vslide-sub" data-page-node-id="RGOWnVrBZ0pd2EHqx9lB4s"><span class="vslide-sub-mark" aria-hidden="true" data-page-node-id="ChiVbxtv4Yc92fKBmZ5jX9"></span>第一次抬眼看你，你也在看吗</p>
-          <p class="vslide-poem" data-page-node-id="q9o6Vxw9k95oQqq0MvpsBw"><span class="vslide-poem-line" aria-hidden="true" data-page-node-id="DsEmvBPjP9hEgNN8TUvNDx"></span>目光穿过雨幕<br data-page-node-id="SURvoCoRFc6sWFHm07pPzg"><span class="vslide-poem-line" aria-hidden="true" data-page-node-id="UvJ5utVMNag5xL4RFoGxmM"></span>落下来时，连呼吸都轻了</p>
-          <figure class="vslide-visual" data-visual="focus" aria-hidden="true" data-page-node-id="1dWrFviaJU7fZJBOjfFMHn">
-            <img class="vslide-img" src="https://pub-4a7ebf0d83dc43fe81c6d3a51b017cfc.r2.dev/images/vslide/focus.webp?v=4" alt="" width="1000" height="1018" loading="lazy" decoding="async" fetchpriority="low" data-page-node-id="yh3EoYE8J18cDn2qGDwK4Q">
-          </figure>
-        </div>
-      </article>
-    </div>
-    <div class="vslide-wrap" data-page-node-id="OWYIlfA3b40EZDLwKNSe0p">
-      <article class="vslide" data-anim="bloom" data-pos="ml" aria-labelledby="vs-glyph-2" data-page-node-id="SBqQG4jTuZXTgxZr1utrPh">
-        <div class="vslide-inner" data-page-node-id="8bYE5RykjFvte7m3R5syhz">
-          <div class="vslide-meta" aria-hidden="true" data-page-node-id="AgyzVH7HiEd5fVGsMcKict"><span class="vslide-no" data-page-node-id="gU3pyTZp86CO8R673W5pY3">03</span><span class="vslide-rule" data-page-node-id="UqKVNrbvsgjtUh41ccAFkh"></span><span class="vslide-kind" data-page-node-id="fSLHfWx55f3jRVcLWBMk6H">bloom</span></div>
-          <h2 class="vslide-glyph" id="vs-glyph-2" data-page-node-id="HFHqJFCkKKQAzAW9HGyPLw"><span class="vslide-glyph-char" data-page-node-id="FEJ5zkJkOXPOSapG7DZ1d5">笑</span></h2>
-          <p class="vslide-sub" data-page-node-id="EqTeMwpbnwjd5RFWT9eFlz"><span class="vslide-sub-mark" aria-hidden="true" data-page-node-id="SDGogJziAGVJnylo3nl494"></span>嘴角先于心事，扬了起来</p>
-          <p class="vslide-poem" data-page-node-id="FwwMSfYqpXw0LSYwGOZJRg"><span class="vslide-poem-line" aria-hidden="true" data-page-node-id="q52VLcUj2lG81SEqyAJ2Z4"></span>笑意像水面上的光<br data-page-node-id="gJWtiwIox3bExbmVQqH18q"><span class="vslide-poem-line" aria-hidden="true" data-page-node-id="nNJyx57mPJNkJId9yvbgKM"></span>一圈，一圈，荡开晴天</p>
-          <figure class="vslide-visual" data-visual="bloom" aria-hidden="true" data-page-node-id="0taldTHvfNt4HpDOEp2TIu">
-            <img class="vslide-img" src="https://pub-4a7ebf0d83dc43fe81c6d3a51b017cfc.r2.dev/images/vslide/bloom.webp?v=4" alt="" width="1000" height="825" loading="lazy" decoding="async" fetchpriority="low" data-page-node-id="eh4IGbsCdnv3AjhMOMyiMo">
-          </figure>
-        </div>
-      </article>
-    </div>
-    <div class="vslide-wrap" data-page-node-id="1GFSNnWton4aoeTHHqAZgG">
-      <article class="vslide" data-anim="swing" data-pos="bl" aria-labelledby="vs-glyph-3" data-page-node-id="cvbBhykx3mSVODwifRDou7">
-        <div class="vslide-inner" data-page-node-id="ARnXrZDK0KZnot1bR6MWaM">
-          <div class="vslide-meta" aria-hidden="true" data-page-node-id="5hkAfEgzlncC3sil43mNbG"><span class="vslide-no" data-page-node-id="TFCnsJeNEw77bdy5YtG1Xd">04</span><span class="vslide-rule" data-page-node-id="umgzP2e2ESkihf37oGDwQw"></span><span class="vslide-kind" data-page-node-id="nMdftZY0cwV5p8EMTqG9hv">swing</span></div>
-          <h2 class="vslide-glyph" id="vs-glyph-3" data-page-node-id="kZQ4p81sEW1YcyqNtdQUxp"><span class="vslide-glyph-char" data-page-node-id="Tcu45FU2ME9qcHir2nbWMA">歌</span></h2>
-          <p class="vslide-sub" data-page-node-id="V1yOVXWy4ZXwFo4zZ1NDXf"><span class="vslide-sub-mark" aria-hidden="true" data-page-node-id="ZHHMyhQkRhcR4pAS3zeCD6"></span>走在路上，嘴里哼着没名字的调</p>
-          <p class="vslide-poem" data-page-node-id="PB2gmUN2XWtmBB7dqSkE1U"><span class="vslide-poem-line" aria-hidden="true" data-page-node-id="fojwzNAVluEgTFARIdpbVr"></span>脚步踩着节拍<br data-page-node-id="IuvbyIQZYwtqrqAOp0ZObA"><span class="vslide-poem-line" aria-hidden="true" data-page-node-id="j7kzDnryUeK2q1fqssHzXN"></span>风把旋律，捎去下一个路口</p>
-          <figure class="vslide-visual" data-visual="swing" aria-hidden="true" data-page-node-id="DYIWsOPTt3jMk4YghIDqKI">
-            <img class="vslide-img" src="https://pub-4a7ebf0d83dc43fe81c6d3a51b017cfc.r2.dev/images/vslide/swing.webp?v=4" alt="" width="1000" height="714" loading="lazy" decoding="async" fetchpriority="low" data-page-node-id="LdkQ6LtW5K0GKE33ZcYAuv">
-          </figure>
-        </div>
-      </article>
-    </div>
-    <div class="vslide-wrap" data-page-node-id="vXGJGUzHwB9vHSdvsOTzno">
-      <article class="vslide" data-anim="reach" data-pos="cb" aria-labelledby="vs-glyph-4" data-page-node-id="DAUkWc4klekOYx6nSxVYPb">
-        <div class="vslide-inner" data-page-node-id="HyZQ1FtWG0zHXp73LrGmjR">
-          <div class="vslide-meta" aria-hidden="true" data-page-node-id="A4F15wJylix4raW2TTmjM8"><span class="vslide-no" data-page-node-id="1442uuDWYNc2fCrMz1LtBv">05</span><span class="vslide-rule" data-page-node-id="JADGHCeMtfkl6jJqEpHRil"></span><span class="vslide-kind" data-page-node-id="bGByTc4ymUOiXjCCD2qBEk">reach</span></div>
-          <h2 class="vslide-glyph" id="vs-glyph-4" data-page-node-id="ZHkyN1LHXtP4GIoysWNQRr"><span class="vslide-glyph-char" data-page-node-id="YA18YCY3bpeEDW7e5Hj5i8">触</span></h2>
-          <p class="vslide-sub" data-page-node-id="FjXdm4O4x63y0qubJxGpDU"><span class="vslide-sub-mark" aria-hidden="true" data-page-node-id="8ysqVUW3SMDz48tCny7lMi"></span>伸出手，想碰一下，又缩回来</p>
-          <p class="vslide-poem" data-page-node-id="iODq4FfGAOhsmA7iNbGvWs"><span class="vslide-poem-line" aria-hidden="true" data-page-node-id="r81yrlv2OAaVg6MUBf1dVu"></span>指尖悬在半空<br data-page-node-id="G1BI8i86tDmrKUx0zawUSd"><span class="vslide-poem-line" aria-hidden="true" data-page-node-id="cpn7OmsDnFdyvCvdAaYgNt"></span>差一寸的距离，是全部的勇敢</p>
-          <figure class="vslide-visual" data-visual="reach" aria-hidden="true" data-page-node-id="zK49UeIW0VucUYlPckh8O1">
-            <img class="vslide-img" src="https://pub-4a7ebf0d83dc43fe81c6d3a51b017cfc.r2.dev/images/vslide/reach.webp?v=4" alt="" width="1000" height="861" loading="lazy" decoding="async" fetchpriority="low" data-page-node-id="bPpze8E7Uomp4t12MGghrf">
-          </figure>
-        </div>
-      </article>
-    </div>
-  </section>
-
-</main>
-
-<!-- nav 已解析完，立即设好主题文字 label，避免 dark 用户先看到"Dark"（深色背景深色文字）闪一下。
-     必须在 nav 之后、script.js 之前——同步执行，不依赖外部 JS 加载 -->
 <script>
-  /* nav theme label 同步(2026-08-19):modern browsers 都支持 querySelector/textContent */
+
   var dark = document.documentElement.classList.contains('theme-dark');
   var label = dark ? 'Light' : 'Dark';
-  var d = document.getElementById('themeLabelDesktop');
   var m = document.getElementById('themeLabelMobile');
-  d && (d.textContent = label);
   m && (m.textContent = label);
 </script>
 
-<script src="assets/js/loader.js?v=e21ce9cd02" defer></script>
-<script src="assets/js/script.js?v=81054daa4f" defer></script>
-<!-- 几何粒子点线网络背景（源自 bistutzyy.github.io 的 canvas-nest 效果）。
-     不写 color 属性 → 自动用主题 accent 色；切换主题时由 script.js 联动更新 -->
-<script id="canvas_nest" defer="defer" opacity="0.6" zIndex="-1" count="99" mobile="true" src="assets/js/canvas-nest.js?v=b43ad40710"></script>
-<!-- 动态几何飘带背景（源自 bistutzyy.github.io 的 canvas-fluttering-ribbon / Ribbons 效果）。
-     单色 accent 版，全屏滚动视差；切换主题时由 script.js 联动更新 -->
-<script id="fluttering_ribbon" defer="defer" src="assets/js/canvas-ribbons.js?v=7ab9498a51"></script>
+<script src="assets/js/home-fluid.min.js?v=e1c6f06086" defer></script>
+
+<script src="assets/js/loader.min.js?v=91d74e3aee" defer></script>
+<script src="assets/js/script.min.js?v=d9b6d0d7bc" defer></script>
 </body>
 </html>

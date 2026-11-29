@@ -56,13 +56,16 @@ const FIXED_PAGES = [
   'pages/coming-soon.html',
 ];
 
-/* 每页必须在场的共享资源（＝加载页 / 刷新行为的地基）。 */
-const MUST_HAVE = ['assets/css/fonts.css', 'assets/css/loader.css', 'assets/js/loader.js'];
+/* 每页必须在场的共享资源（＝加载页 / 刷新行为的地基）。
+   ⚠️ 2026-10-17 起页面引用的是**压缩产物**（assets/js/*.min.js 等，见 tools/minify.mjs）；
+   源文件仍然是真相源，但"在场"要按页面上真正引用的那份路径来判 —— 写成源文件名
+   会把每页都判成"没引"，等于把 PRESENCE 整条关掉。 */
+const MUST_HAVE = ['assets/css/fonts.min.css', 'assets/css/loader.min.css', 'assets/js/loader.min.js'];
 
 /* 已知且**有理由**的差异，不报红，但每次都打出来提醒。 */
 const KNOWN_DEVIATIONS = {
-  'assets/css/style.css': 'pages/coming-soon.html 故意不引 —— 它自带配色 tokens（移植规范）',
-  'assets/js/script.js': 'pages/coming-soon.html 故意不引 —— 无导航无滚动，自包含 splash',
+  'assets/css/style.min.css': 'pages/coming-soon.html 故意不引 —— 它自带配色 tokens（移植规范）',
+  'assets/js/script.min.js': 'pages/coming-soon.html 故意不引 —— 无导航无滚动，自包含 splash',
   'inline-pageLoader-style': 'coming-soon 不引 style.css，所以把 tokens 内联进了同一段 <style>',
 };
 
@@ -314,7 +317,9 @@ if (!read(POLICY_HOME).includes('rm-top-on-load')) {
 /* 全站 JS 扫描：策略不许在别的地方生根。
    只扫 assets/js/*.js 与五个正式页 —— 刻意不递归整个仓库：.workbuddy/scratch 与
    pages/__* 是夹具体，它们本来就在复刻旧行为（递归会把夹具的故意复刻报成漂移）。 */
-for (const f of readdirSync(join(ROOT, 'assets/js')).filter((n) => n.endsWith('.js'))) {
+/* ⚠️ 跳过 *.min.js：那是压缩产物（tools/minify.mjs 生成），里面当然含有同一段策略代码；
+   扫进来就会把"产物"报成"策略在别处生根"。 */
+for (const f of readdirSync(join(ROOT, 'assets/js')).filter((n) => n.endsWith('.js') && !n.endsWith('.min.js'))) {
   const rel = `assets/js/${f}`;
   if (rel === POLICY_HOME) continue;
   for (const tok of POLICY_TOKENS) {
@@ -533,6 +538,37 @@ const MIN_VISIBLE_MIN = 400; /* 露脸下限：不许一闪 */
   }
   note('BOOT', `首绘调用：plate.hydrate → ${BOOT['assets/js/plate.js'].length} 页 · ` +
     `RMAlbumStrip.paint → ${BOOT['assets/js/album-strip.js'].length} 页（引擎在 plate.js 之前 · 渲染闸 ${ALBUM_PAGES.length} 页）`);
+}
+
+/* ------------------------------------------------------------------ ⑥ MIN */
+/* 压缩产物是否还跟源文件对得上（2026-10-17 性能轮）。
+   为什么这条必须存在：页面现在引的是 *.min.css / *.min.js。谁改了源文件却忘了
+   重新构建，线上就会**安静地**继续发旧样式 —— 这种漂移肉眼很难发现，
+   而且和 KEY 检查不是一回事（KEY 只保证"URL 跟着产物内容变"，不保证"产物跟着源头变"）。
+   只读 assets/minifest.json 里记的源文件哈希，不需要跑压缩器本身。 */
+{
+  const MFPATH = 'assets/minifest.json';
+  if (!existsSync(join(ROOT, MFPATH))) {
+    fail('MIN', `缺少 ${MFPATH} —— 跑 npm run build（= tools/minify.mjs + stamp --write）`);
+  } else {
+    const man = JSON.parse(read(MFPATH));
+    let stale = 0;
+    for (const [srcRel, entry] of Object.entries(man.entries)) {
+      if (!existsSync(join(ROOT, srcRel)) || !existsSync(join(ROOT, entry.out))) {
+        fail('MIN', `${srcRel} → ${entry.out}：有一端不存在`);
+        continue;
+      }
+      /* minifest 存 16 位，这里的 hashOf 是 10 位 —— 比前缀，别拿长度不同的串硬比 */
+      if (hashOf(srcRel) !== entry.srcHash.slice(0, 10)) {
+        stale++;
+        fail('MIN', `${srcRel} 在构建之后改过 —— 跑 npm run build 重新压缩`);
+      }
+      if (hashOf(entry.out) !== entry.outHash.slice(0, 10)) {
+        fail('MIN', `${entry.out} 被手改过 —— 它是生成物，改源文件再 npm run build`);
+      }
+    }
+    if (!stale) note('MIN', `${Object.keys(man.entries).length} 份压缩产物与源文件同步`);
+  }
 }
 
 /* ---------------------------------------------------------------- 输出 */

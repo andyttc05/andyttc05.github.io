@@ -1,37 +1,22 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-scroll="native" data-page-node-id="Bm5bWmuxJyiADSIGHE7QrE">
-<!-- 滚动触感（2026-09-21 主人"网页滑动手感调回和普通页面的滑动手感一样"）：本页写
-     data-scroll="native" —— 退回浏览器原生滚动，script.js 那套自研滚轮平滑整体让位。
-     历史：09-07 曾在子页面写它，09-14 主人要"所有页面都使用首页的滑动触感"撤销过一次，
-     09-21 再统一收回原生；该属性始终是引擎的逃生开关（写了它引擎直接 return）。
-     立牌影像排的横向滚轮由 projects-carousel.js 自己 preventDefault + stopPropagation
-     接管，指针在排上时页面不跟着滚 —— 与整页用哪套滚动无关。 -->
-<head data-page-node-id="cJ7TS2e0bwSoncrknSeYP9">
-<meta charset="UTF-8" data-page-node-id="28SqVd7EaCAhIS1nzHozrO">
+<html lang="zh-CN" data-scroll="native">
+
+<head>
+<meta charset="UTF-8">
 <meta name="color-scheme" content="light dark">
-<meta name="viewport" content="width=device-width, initial-scale=1.0" data-page-node-id="HjJ5OZMSzpguY6V6G0EBpk">
-<meta name="description" content="本猫的项目，敲过的代码和做过的东西" data-page-node-id="Av4AWEO69stM1jQbS0NZBX">
-<meta name="theme-color" content="#ffffff" data-page-node-id="Eh7YvcSGpDQlcVGqMBc1lW">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="本猫的项目，敲过的代码和做过的东西">
+<meta name="theme-color" content="#ffffff">
+<link rel="canonical" href="https://andyttc05.github.io/pages/projects.html">
 <title>项目 — rain.meow</title>
-<!-- 导航观感三件套（2026-09-13 主人"参考 tblog.mmzhiku.xyz，优化加载体验与闪烁"）
-     ① html 底色内联在 head：style.css 到达前也不会白闪（深色用户不再先白一下）；
-        ⚠️ 2026-09-26：亮色串 #ffffff → #f5f5f7。它必须等于 style.css 的 `--color-canvas`
-        （画布），**不是** --color-paper —— 两边不同值就会先闪一下 10 级的白。
-     ② 站内导航判据：从站内某页点进来（referrer 同源，或用会话标记 rm-visited
-        兜底）时给 <html> 加 .nav-instant，
-        全屏加载页连第一帧都不画（display:none 见 ../assets/css/loader.css），
-        加载页只留给会话的第一次进入做品牌落地；
-     ③ speculationrules：悬停站内链接即预取下一页，点击时文档已在 HTTP 缓存里。
-     三者都是渐进增强 —— 不支持的浏览器原样走老行为。 -->
+
 <style>
-  /* color-scheme 写在这里（与 style.css 那两条同值）：它决定**浏览器自己**画的那层底色 ——
-     刷新时 style.css 还没到货的那一帧、以及滚动越界的区域都吃它。style.css 里那两条要等
-     CSS 到货才生效，刷新时来不及 ⇒ 深色用户在浅色系统下会先闪一下白。 */
+
   html { background: #eef3fb; color-scheme: light; }
   html.theme-dark { background: #131a26; color-scheme: dark; }
 </style>
 <style id="early-vt">
-/* early-vt: 跨文档过渡的动画定义提前到 head（改这 7 行要连 style.css 一起看）*/
+
 @view-transition { navigation: auto; }
 ::view-transition-group(root) { background: var(--color-canvas, #eef3fb); }
 ::view-transition-old(root) { animation: nav-vt-out 450ms ease both; }
@@ -44,9 +29,7 @@
   (function () {
     var de = document.documentElement;
     var internal = false;
-    /* ① 主判据 referrer 同源 = 从站内某页点进来。不依赖任何存储、同步可读 ——
-       实测 sessionStorage 在本页 head 里偶发取不到（12 次里 2 次抛错），
-       所以存储只当兜底，不当主判据。 */
+
     try {
       if (document.referrer) {
         var a = document.createElement('a');
@@ -54,59 +37,28 @@
         internal = a.origin === location.origin;
       }
     } catch (e) {}
-    /* ② 本次会话已经看过至少一页：referrer 被策略剥掉（外部 no-referrer 等）时兜底 */
+
     try {
       if (sessionStorage.getItem('rm-visited') === '1') internal = true;
       else if (!document.prerendering) sessionStorage.setItem('rm-visited', '1');
     } catch (e) {}
-    /* ②b 存储兜底（2026-09-27）：上面 ② 在 Safari 会整段失效（sessionStorage 在本页 head 里
-       偶发抛错，本仓实测 12 次里 2 次），而 ① 对"地址栏重新回车 / 无 referrer 的自站再进"
-       也拿不到 —— 两条一起失效时，站内的一跳会被判成"外来首次访问"：加载页上来、入场重播
-       （主人「刷新时任何情况都强制有个白色底的加载动画 / 还在闪」）。
-       会话 Cookie 不跟着抛，且 Safari 封的是第三方 Cookie、第一方照常读写。
-       不设 Max-Age ⇒ 会话级，语义与 ② 一致（加载页只留给"会话的第一次进入"做品牌落地）。
-       ⚠️ 它比 sessionStorage 宽一档（同浏览器会话的**新标签页**也算"已看过"）—— 这是刻意的：
-       加载页是"会话的第一次进入"的语汇，不是"每个标签页的第一次"。 */
+
     try {
       if (/(?:^|;\s*)rm-visited=1/.test(document.cookie)) internal = true;
       else if (!document.prerendering) document.cookie = 'rm-visited=1; path=/; SameSite=Lax';
     } catch (e) {}
-    /* ③ 跨文档过渡会「拍快照」的那一跳才需要把入场载体钉在终态（快照得拍到完整页）。
-       刷新**没有**过渡 ⇒ 钉了只会让首屏先画一帧完整页、下一帧又回退到入场初始态重播
-       —— 主人 2026-09-27「主页刷新时闪了一下 / 好奇怪」。所以钉子改由 `.nav-vt` 控制，刷新不给。
-       ⚠️ `.nav-instant` 本身不能省：loader.css 靠它连第一帧都不画加载页。 */
+
     var navType = '';
     try { var ne = performance.getEntriesByType('navigation')[0]; navType = ne ? ne.type : ''; } catch (e) {}
-    /* 刷新一律按"站内"处理，不看 referrer / sessionStorage —— 刷新不可能是"外来首次访问"。
-       严格隐私（referrer 被剥 + sessionStorage 不可用）下原先会判成外来 ⇒ 走冷加载那条路：
-       入场重播（新页首帧是空页）+ 幕布可能上来把入场开头吃掉 ——
-       主人 2026-09-27「还是 safari 有问题 / 主页刷新登场动画会被吞」。 */
+
     if (navType === 'reload') internal = true;
     if (internal) {
       de.classList.add('nav-instant');
       if (navType !== 'reload') de.classList.add('nav-vt');
-      /* 刷新：不重播「到达」那套**家具**入场，巨字则与"到达"共用同一套逐字弹出。
-         第十九轮（2026-09-28）主人：「从其他页切换到主页，动画正常，但在主页 command+R /
-         点击 rain.meow 刷新页面，"时雨时猫"登场动画好奇怪」⇒ 撤掉刷新专用的"巨字原地
-         逐字上浮 10px"，巨字回到 `hero-char-pop`（下面那条宽守卫 + style.css 的 .nav-reload 段）。
-         ⚠️ 刷新**没有**「到达」那 450ms 交叉淡化 ⇒ 首帧就是"标题还没弹出"的一页，随后
-            0.1~0.7s 里逐字长齐 —— 这正是主人点名的"正常"那一套；别再给刷新加遮盖 / 可见
-            起点 / 缩放（style.css 里列了五种退过的写法，改前先读）。
-         ⚠️ 家具（文字 / 立绘 / CTA）另论：自第十八轮起**首帧即终态**，不许 opacity 从 0 起 ——
-            否则就是主人 2026-09-27 说的「页面刷新还是有闪烁」（实测空页 100~170ms + 重建
-            ~600ms：把正在看的完整页切成空页再长回来）。所以这一跳唯一会变的就是标题。
-         ⚠️ 只掐刷新这一条：`.nav-vt`（快照态）与冷加载那条路一个字不动。 */
+
       else de.classList.add('nav-reload');
     }
-    /* ③ 跨文档过渡的「快照已拍」信号 —— **必须挂在 main 的 head 里**，不能留给 loader.js。
-       loader.js 是 `defer`，而 pagereveal 有时比 defer 脚本还早到（2026-09-27 实测新文档
-       +4~23ms 都有），事件先到就永远收不到 ⇒ 只好退回 setTimeout(open, 350) 兜底；那 350ms 里
-       页面停在快照态（入场载体全被压在终态，看着「已经完工」），随后整体回退重播入场
-       —— 观感就是主人说的「切换页面时开场动画会有点卡顿」。实测 HEAD 站内点击 20 跳里
-       5 跳（25%）中招，且目标页越轻越容易中。所以由本块（在样式表之前、全站逐字节相同）
-       先接住，loader.js 的 navGate 优先读 window.__rmNavVT。
-       ⚠️ 值与 `open()` 的判据同源：null = 本次没起过渡（刷新/被跳过）⇒ 立即开闸。
-       ⚠️ 本块受 tools/stamp.mjs 的 SNIPPET 检查（各页必须逐字节一致），改一处就要全站改。 */
+
     window.addEventListener('pagereveal', function (e) {
       window.__rmNavVT = (e && e.viewTransition) || null;
     });
@@ -116,8 +68,9 @@
 {"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}
 </script>
 <script>
-  /* 首屏防闪烁（与首页同款）：localStorage + matchMedia，现代浏览器专属 */
-  var saved = localStorage.getItem('rainmeow-theme');
+
+  var saved;
+  try { saved = localStorage.getItem('rainmeow-theme'); } catch {}
   var dark = saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.classList.toggle('theme-dark', dark);
   document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#131a26' : '#ffffff');
@@ -127,7 +80,7 @@
   .icon-moon { display: block; }
   .theme-dark .icon-sun { display: block; }
   .theme-dark .icon-moon { display: none; }
-  /* 加载页关键定位（第一百四十五批）：先于 loader.css 就位 —— 首帧即全屏覆盖 + 主题底色 */
+
   #pageLoader {
     position: fixed; inset: 0; z-index: 9999;
     display: grid; place-items: center;
@@ -139,45 +92,31 @@
     color: var(--color-ink, #e8edf3);
   }
 </style>
-<link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/fonts/ibm-plex-serif-400-normal.latin.woff2" data-page-node-id="5yFPXOykMzgELb443IiWSO">
-<link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/fonts/ibm-plex-serif-700-italic.latin.woff2" data-page-node-id="y204P6VXPX5HQhzgAVNLQR">
-<link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/fonts/ibm-plex-sans-400-normal.latin.woff2" data-page-node-id="kxmPDnucYOZHDgMTnJBhAr">
-<link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/fonts/ibm-plex-mono-400-normal.latin.woff2" data-page-node-id="R278d4DK3zjavit9uQiVb3">
-<!-- 本地自托管字体（第一百四十八批 2026-08-22 主人"字体一并接入"）：
-     替换 Google Fonts CDN —— woff2 本地化，latin/latin-ext 子集分段加载，
-     中文走系统字体回退（与原行为一致）；@font-face 声明见 ../assets/css/fonts.css -->
-<link rel="stylesheet" href="../assets/css/fonts.css?v=1aa8a077dd" data-page-node-id="NBDWVuhiTlDQFf46L6NUUX">
-<link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg" data-page-node-id="lCdVug9OEenWPlazPlLmc0">
-<!-- 全屏加载页样式（第一百四十六批 2026-08-22 主人"加载界面简洁一点"）：
-     独立于 style.css（coming-soon 页不引 style.css 也要用），三个页面共用 -->
-<link rel="stylesheet" href="../assets/css/loader.css?v=5ce8d862e9" data-page-node-id="D18zFcgFLkyPVDgR6rBavv">
-<link rel="stylesheet" href="../assets/css/style.css?v=704ebf50fa" data-page-node-id="KJGksWAVykwlrTDYBgeYSx">
-</head>
-<body data-page-node-id="ycG8fErt1RHufoYjiqnaFM">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/fonts/ibm-plex-serif-400-normal.latin.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/fonts/ibm-plex-serif-700-italic.latin.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/fonts/ibm-plex-sans-400-normal.latin.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/fonts/ibm-plex-mono-400-normal.latin.woff2">
 
-  <!-- 全屏加载页（第一百四十七批 2026-08-22 主人"不喜欢品牌猫 favicon 的加载页，参考
-       https://github.com/bistutzyy/taozhiyy"）：taozhiyy 同款 three-body loader ——
-       三个圆点轨道摆动 + 整体旋转的纯 CSS 动态图形（无文字无进度条无品牌图标）。
-       样式：assets/css/loader.css；逻辑：assets/js/loader.js（第一百五十五批 2026-08-23
-       渐进式加载：不再等图片，window load + 字体就绪即放行 —— 图片不阻塞首屏渲染；
-       其余决策保持：bfcache 跳过、秒开不闪、首访最短展示、慢网放宽、兜底上限不锁页面；
-       就绪同时给 <html> 加 .page-ready 并派发 pageReady 事件，
-       script.js 的 hero 入场 / 打字机 / about 标题弹出都靠它才播）。
-       noscript 兜底：JS 禁用时直接隐藏加载页，页面内容照常可见。 -->
-  <!-- ⚠️ 加载幕布是设计特色，别删：只在本次会话第一次进入时露脸（站内点击 / 刷新都不画）。
-       守卫见 tools/stamp.mjs 的 CURTAIN 那条 + README「加载幕布」一节。 -->
-  <div id="pageLoader" role="status" aria-label="页面加载中" data-page-node-id="OtWLDy7CE5ooAkeGu3NoNS">
-    <div class="page-loader-three" aria-hidden="true" data-page-node-id="W5vD7HTjgIA9xk19cm3S6A">
-      <div class="page-loader-dot" data-page-node-id="iL3yKFhEHrk5C9fhNCC49h"></div>
-      <div class="page-loader-dot" data-page-node-id="eJV5Cc4XULE9UEo9SAmC0n"></div>
-      <div class="page-loader-dot" data-page-node-id="vCt6FNoKDzGDwf5ydLZ37a"></div>
+<link rel="stylesheet" href="../assets/css/fonts.min.css?v=df3fe59c4c">
+<link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg">
+<link rel="manifest" href="../manifest.json">
+<link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
+
+<link rel="stylesheet" href="../assets/css/loader.min.css?v=41f1452c92">
+<link rel="stylesheet" href="../assets/css/style.min.css?v=21197c2ae7">
+</head>
+<body>
+
+  <div id="pageLoader" role="status" aria-label="页面加载中">
+    <div class="page-loader-three" aria-hidden="true">
+      <div class="page-loader-dot"></div>
+      <div class="page-loader-dot"></div>
+      <div class="page-loader-dot"></div>
     </div>
   </div>
-  <noscript data-page-node-id="WHoEWANCSGAd80QhFWA56C"><style>#pageLoader{display:none}</style></noscript>
+  <noscript><style>#pageLoader{display:none}</style></noscript>
   <script>
-    /* 第一百四十五批兜底：loader.js 未加载/异常时（defer 脚本被屏蔽、CDN 404 等），
-       load+2s 后强制解除加载页 —— 页面绝不因加载页而不可见。
-       正常路径 loader.js 已先完成，此段检查 .page-ready 幂等跳过。 */
+
     window.addEventListener('load', function () {
       setTimeout(function () {
         var loader = document.getElementById('pageLoader');
@@ -192,150 +131,93 @@
     });
   </script>
 
-  <!-- 页面滑动进度条：与首页同款，fixed 顶部，scaleX 由 script.js 驱动 -->
-  <div class="scroll-progress" id="scrollProgress" aria-hidden="true" data-page-node-id="F60Ar9mESw6A9W973BbXLJ"></div>
+  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
 
-  <a href="#projects-intro" class="skip-link" data-page-node-id="qzvqvxBHMmJqC5vSCBm1rJ">跳到主要内容</a>
+  <a href="#projects-intro" class="skip-link">跳到主要内容</a>
 
-  <nav class="nav" id="nav" data-page-node-id="1mtOHxoyZL41Ot5zuTUfVa">
-    <div class="nav-inner" data-page-node-id="G5ZvavAb7gcbnu6H5hHHGf">
-      <a href="../index.html" class="nav-brand" aria-label="rain.meow 主页" data-page-node-id="3lcCMRY9mcpDnTpTTycpAU">rain.meow</a>
-      <ul class="nav-links" data-page-node-id="JiXUwjpwIMXDXmTO743G7e">
-        <li class="nav-hover-indicator" aria-hidden="true" data-page-node-id="7DkC7pJ6rBv6YHMdiWVG4e"></li>
-        <li data-page-node-id="cAV3ED4MVDFbs7Uom7lG8Z"><a href="projects.html" aria-current="page" data-page-node-id="ksXlsDsvK3p8XBxuhaUimt">项目</a></li>
-        <li data-page-node-id="mEGBifUKNb4dSEKBDm4uTR"><a href="posts.html" data-page-node-id="ZbZcNRJeNdiGtYAzfMaR5D">动态</a></li>
-        <li data-page-node-id="ynE41SElS1648IHiSf4a4V"><a href="photos.html" data-page-node-id="r2pD1n7Bew6wYX1BCaJ48E">照片</a></li>
-        <li data-page-node-id="B58AAISDEbVFTFgge6iBeb"><a href="about.html" data-page-node-id="P8JfZi4UlGC6lA0fcioW9O">关于</a></li>
-      </ul>
-      <div class="nav-actions" data-page-node-id="1ImfedD6gerzqHWbn9W36B">
-        <span class="nav-actions-indicator" aria-hidden="true" data-page-node-id="pdsHtdjbx7KlF0XZyvOFN1"></span>
-        <button class="nav-icon" id="themeToggleDesktop" aria-label="切换主题" data-page-node-id="o0wZFukSDE7KsIiYzUa3Gc">
-          <svg class="icon-moon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="JuaRCqTVDSapS9SCT2oxet"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" data-page-node-id="IaTye9rvqfhjYqfVCTk6Ad"/></svg>
-          <svg class="icon-sun" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="uxzHocUqFybsVd6qspPU4I"><circle cx="12" cy="12" r="5" data-page-node-id="x08Ep7cdR5C7zYgfRuB2O2"/><line x1="12" y1="1" x2="12" y2="3" data-page-node-id="NgGFMQNHwjZNGfDqGXA0FX"/><line x1="12" y1="21" x2="12" y2="23" data-page-node-id="K9isN89vZ9vgqzC0zFN6Q4"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64" data-page-node-id="TPEaWKBVmK4NvGg8ub5mUT"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78" data-page-node-id="RbXpTv3kZf0DWc4dlpSVkz"/><line x1="1" y1="12" x2="3" y2="12" data-page-node-id="Ppct5TOEynKTBDmkU1xcPH"/><line x1="21" y1="12" x2="23" y2="12" data-page-node-id="Q6H1pK51M1NlrkNTf1xYmL"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36" data-page-node-id="4V9scNySUbcCh5v8TSsAsk"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22" data-page-node-id="AVDMMN1JJUubwnxAuQey2L"/></svg>
-          <span class="nav-icon-label" id="themeLabelDesktop" data-page-node-id="nuKOTYEDskdcOaFesTcarc">Dark</span>
-        </button>
-        <a class="nav-icon" id="langToggleDesktop" href="coming-soon.html" aria-label="语言（建设中）" data-page-node-id="JT1Rmrmrfq4AVNEfyFzYnf">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="oX0VnBbyxrMQvRpwEb7f7u"><circle cx="12" cy="12" r="10" data-page-node-id="z4I8Rx5DVOAoLAjkwwOBDK"/><line x1="2" y1="12" x2="22" y2="12" data-page-node-id="dGjpR0HKlXUxiOfW4hVKoI"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z" data-page-node-id="1VPpQGNVdJVmFno8g75oKp"/></svg>
-          <span class="nav-icon-label" data-page-node-id="F1aHRy3tDUoKUOiwGrBsfa">EN</span>
-        </a>
-        <button class="hamburger" id="hamburgerBtn" aria-label="菜单" aria-controls="navMenu" aria-expanded="false" data-page-node-id="JXtVmf8sUTldlp7KEAms67">
-          <span data-page-node-id="5zvw1tjRlbf02dOEul3FLY"></span><span data-page-node-id="7hpzumCSftCS4ulxf9Ihru"></span><span data-page-node-id="FTol1fKa9F1sqv6yZTLXvm"></span>
-        </button>
-      </div>
+  <nav class="nav" id="nav">
+    <div class="nav-inner">
+      <a href="../index.html" class="nav-brand" aria-label="rain.meow 主页">rain.meow</a>
+      <button class="menu-btn" id="hamburgerBtn" aria-label="打开目录" aria-controls="navMenu" aria-expanded="false">
+        <span class="menu-btn-textWrap" aria-hidden="true">
+          <span class="menu-btn-inner">
+            <span class="menu-btn-line">Menu</span>
+            <span class="menu-btn-line">Close</span>
+          </span>
+        </span>
+        <span class="menu-btn-dots" aria-hidden="true">
+          <span class="menu-btn-dot"></span>
+          <span class="menu-btn-dot"></span>
+        </span>
+      </button>
     </div>
   </nav>
 
-  <nav class="nav-menu" id="navMenu" aria-label="移动端菜单" aria-hidden="true" data-page-node-id="APqwhITpdrEaF6ht3R9NU0">
-    <header class="nav-menu-header" data-page-node-id="3E2B9XRVY0UfdYKd4Qjo8V">
-      <a class="nav-menu-brand" id="navMenuBrand" href="../index.html" aria-label="返回首页并关闭菜单" data-page-node-id="lPguIhMUANl74nYKnVRyfy">rain.meow</a>
-      <button class="nav-menu-close" id="navMenuClose" aria-label="关闭菜单" data-page-node-id="UjA0zMRsOSvdQMqXCMfRnf">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="NdKkQOAt93zS1kxfw2uEG2">
-          <line x1="18" y1="6" x2="6" y2="18" data-page-node-id="iIcK5f99a1YDCChadrz51F"/>
-          <line x1="6" y1="6" x2="18" y2="18" data-page-node-id="G3NzmEwxS2if9R3xFLWord"/>
-        </svg>
-      </button>
-    </header>
-    <div class="nav-menu-body" data-page-node-id="AH9Y28LJ42rddfmHXGBRQo">
-      <ul class="nav-menu-links" data-page-node-id="qtVBXK4zCVb9dt0sWGTtDO">
-        <li data-page-node-id="dkdx8ngqFLB9ZlZDwK1wkm"><a href="projects.html" aria-current="page" data-page-node-id="FKatlIJZpny6UIlSx0uSL9"><span class="label" data-page-node-id="OcB0b2XoKFsovxRk0w5Ety">项目</span><span class="arrow" data-page-node-id="Cl6TUE59NOWAdKzeu5bGqm">&rarr;</span></a></li>
-        <li data-page-node-id="lunddGTIQyxSx5WJe6rwGB"><a href="posts.html" data-page-node-id="4G5L6a8W7eofUljSJ1YEhw"><span class="label" data-page-node-id="rIHQfU2BKeWt3JiNQko9N6">动态</span><span class="arrow" data-page-node-id="tnF7xszUsBVkA5piGtqhPd">&rarr;</span></a></li>
-        <li data-page-node-id="SXQVSHHm664oWTyGXed5Fb"><a href="photos.html" data-page-node-id="kYGl1DLpzhvjcTonGa48iR"><span class="label" data-page-node-id="FL8CrvZvGQ26zWkc8IcDjc">相册</span><span class="arrow" data-page-node-id="JEYPyBylhLy7lfS3RzKBwb">&rarr;</span></a></li>
-        <li data-page-node-id="l5NNXpKrkrG1bIvEL24IWU"><a href="about.html" data-page-node-id="jf6pABNO4Uz5SuQRPdsvEh"><span class="label" data-page-node-id="EXl5nbhOoHBJj3FF8pE5zs">关于</span><span class="arrow" data-page-node-id="bzaeJc8hhf5p0GkIBFiYxt">&rarr;</span></a></li>
+  <nav class="nav-menu" id="navMenu" aria-label="站内目录" aria-hidden="true">
+    <div class="menu-card menu-card-links">
+      <ul class="menu-links">
+        <li><a href="../index.html">
+          <span class="menu-link-text">主页</span>
+          <span class="menu-link-mark" aria-hidden="true"><span class="menu-link-dot"></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </a></li>
+        <li><a href="projects.html" aria-current="page">
+          <span class="menu-link-text">项目</span>
+          <span class="menu-link-mark" aria-hidden="true"><span class="menu-link-dot"></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </a></li>
+        <li><a href="posts.html">
+          <span class="menu-link-text">动态</span>
+          <span class="menu-link-mark" aria-hidden="true"><span class="menu-link-dot"></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </a></li>
+        <li><a href="photos.html">
+          <span class="menu-link-text">照片</span>
+          <span class="menu-link-mark" aria-hidden="true"><span class="menu-link-dot"></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </a></li>
+        <li><a href="about.html">
+          <span class="menu-link-text">关于</span>
+          <span class="menu-link-mark" aria-hidden="true"><span class="menu-link-dot"></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </a></li>
       </ul>
     </div>
-    <footer class="nav-menu-footer" data-page-node-id="M1PIwcjK99XzM4Xg7vaLFw">
-      <button class="nav-menu-action" id="themeToggle" aria-label="切换主题" data-page-node-id="WQo552GrPkAJjew5kPNdlR">
-        <span class="nav-menu-action-hit" data-page-node-id="xNofbDEYIGDHUUgQOaSULB">
-          <svg class="icon-moon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="afrD3DUSNTpzt3d8uDGdCO"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" data-page-node-id="2cpOsChoAjTGlWAOXKOYHu"/></svg>
-          <svg class="icon-sun" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="NpEM4N5IaRvG9JDrICtSU5"><circle cx="12" cy="12" r="5" data-page-node-id="0YTJOKcmjZ02pkAxusMump"/><line x1="12" y1="1" x2="12" y2="3" data-page-node-id="XRmSNlkISoCGet9p2JEGub"/><line x1="12" y1="21" x2="12" y2="23" data-page-node-id="EfwRYpWtNh5Sz4AGj1Mc1M"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64" data-page-node-id="5aYvEY90Hcyjiy4WoGqlxK"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78" data-page-node-id="v6RPw9ekivfAVpQeIXQUNc"/><line x1="1" y1="12" x2="3" y2="12" data-page-node-id="sEzumkZql7PMRxcsF2CaRx"/><line x1="21" y1="12" x2="23" y2="12" data-page-node-id="UmeprQYSS4yFZQtWIUR8le"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36" data-page-node-id="h4bDvUSFFpL5f89R9IyZ7y"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22" data-page-node-id="WtODMssvlbfZ4f6mkEIl5Q"/></svg>
-          <span id="themeLabelMobile" data-page-node-id="iZFReaL7RbGSdkVuPbzuUW">Dark</span>
+    <div class="menu-card menu-card-tools">
+      <button class="menu-tool" id="themeToggle" type="button" aria-label="切换主题">
+        <span class="menu-tool-icon" aria-hidden="true">
+          <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+          <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
         </span>
+        <span class="menu-tool-label" id="themeLabelMobile">Dark</span>
       </button>
-      <a class="nav-menu-action" id="langToggleMobile" href="coming-soon.html" aria-label="语言（建设中）" data-page-node-id="vDSOlQGlpEl8UGPjsgvrG5">
-        <span class="nav-menu-action-hit" data-page-node-id="Y7POGZzievwS7UuURAKlh5">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="uDExUcRkUiwcVNBcFACYWd"><circle cx="12" cy="12" r="10" data-page-node-id="SnjL7nCmYLgHf5wLCb2Eiu"/><line x1="2" y1="12" x2="22" y2="12" data-page-node-id="FtZC1yoq6wAlvJflXJjqH1"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z" data-page-node-id="XrcMc0XSuFT5Ha1xGBGNQp"/></svg>
-          <span data-page-node-id="Hw9ajAnd2CEJDXONPeyYUW">EN</span>
-        </span>
-      </a>
-    </footer>
+    </div>
   </nav>
 
-  <main class="about-main projects-main" data-page-node-id="j8CySoXL42mM5QJDSIrC9g">
-    <!-- === 项目页：标题区（第一百七十八批 2026-08-25 主人"设计项目页面的标题和描述，
-         参考关于页面"）===
-         主标题「猫窝工坊」居中（四字整条墨色，不再有 accent 高亮字），描述一句话 ——
-         与关于页「本猫来啦」同款 about-title / about-hero-desc 全局样式。
-         2026-09-26 主人「雨落笔记、猫窝工坊 分别这4个字不要有字变蓝色，参考照片页的那个设计」：
-         巨字里那两枚 `.hl`（末二字 accent 蓝 + font-weight 800）拿掉了，四个字整条 ink。
-         与照片页「旧时留影」「雨落笔记」同款 —— 汉字整条墨色、拉丁那行（`Projects`）是唯一彩色层。
-         ⚠️ 别顺手把 `.hl` 加回来：这条分支当初就是"两个蓝互相抢"才撤的；
-            `.about-title .hl` 那条规则现在只服务关于页「本猫来啦」。 -->
-    <header class="about-hero wall-hero" data-page-node-id="EOy30PMWp9ByIkNM5Y35US" style="--cjk-n:4;--latin-w:5.2070">
+  <main class="about-main projects-main">
+
+    <header class="about-hero wall-hero" style="--cjk-n:4;--latin-w:5.2070">
       <p class="hero-kicker">SELECTED WORKS</p>
       <div class="wall-hero-grid">
         <div class="wall-hero-copy">
-          <h1 class="about-title" aria-label="猫窝工坊" data-page-node-id="Iou4yYu55oHrMP1O2ww0sC"><span class="about-title-char" data-page-node-id="Cap8d4ZLCMcXihFYQZcWPs">猫</span><span class="about-title-char" data-page-node-id="P9BYKuEyAkqYZY6gj8FsSk">窝</span><span class="about-title-char" data-page-node-id="nfZZZkoIVD6veqhQk9cBHQ">工</span><span class="about-title-char" data-page-node-id="DAWqPoGmII8iYvdOL2rQId">坊</span><span class="title-latin">Projects</span></h1>
+          <h1 class="about-title" aria-label="猫窝工坊"><span class="about-title-char">猫</span><span class="about-title-char">窝</span><span class="about-title-char">工</span><span class="about-title-char">坊</span><span class="title-latin">Projects</span></h1>
         </div>
-        <p class="about-hero-desc" data-page-node-id="ceDJRTTCpCatd2iJk0hGj2">敲过的代码、做出来的东西，都堆在这里</p>
+        <p class="about-hero-desc">敲过的代码、做出来的东西，都堆在这里</p>
       </div>
     </header>
 
-    <!-- === 项目列表：立牌影像排（第二百七十八批 2026-09-13 主人"要不不用现在这款卡片的
-         设计了，换成这网页帆布展示的设计"；参考 tblog.mmzhiku.xyz 首页的 home-blinds-scenes）===
-         每张立牌 = 吊绳 + 竖排标签栏（点·眉标·短线·竖排项目名）+ 明信片（胶带 / 序号贴纸 /
-         照片框 / 手绘涂鸦 / 逐字落下的说明 / 右下角歪斜的印章）。
-         交互：横向拖拽 / 滚轮 / 键盘 ←→ / 点侧卡居中、点当前卡开链接。
-         数据与逻辑：../assets/js/projects-carousel.js（PROJECTS 数组）。
-         第二百七十九批 2026-09-14：底部那条方块进度尺**整条撤掉**（主人"移除项目卡片下面的
-         进度条"）—— 位置信息由每张的印章「02 / 04」承担，不需要第二条指示器。
-         第二百八十批 2026-09-14：**一根横线吊住每一张**（主人"卡片上方加一条线吊住每一张
-         卡片"）—— 横线在 .pj-stage 里（静态、不随卡片横移），每张自己的吊绳 + 线环 +
-         卡片顶上的气眼由 projects-carousel.js 生成（在 .pj-scene__swing 里，跟着摆）。
-         第二百八十二批 2026-09-15：**横线整根撤掉**（主人"2 线整根撤掉"）—— .pj-stage 里
-         不再有任何元素，页面上不再有横向笔画；每张卡改挂在自己的一枚钉头（.pj-scene__pin）上。
-         第二百八十三批 2026-09-15：**钉头以外的三件也撤了**（主人"每张卡挂一条线+一枚钉头的
-         设计不是很好看。优化一下设计"）—— 吊绳、绳圈、气眼全删，整排的吊具只剩一枚图钉，
-         钉心落在卡自己的顶边上（= 摆动支点 = 缩放不动点）。零布局改动。
-         这一枚 .pj-scene__pin 由 projects-carousel.js 生成（在 .pj-scene__swing 里，跟着摆）。
-         第二百八十四批 2026-09-16：**图钉也撤了，改用序号贴纸**（主人"移除钉头，只用贴纸是不是
-         比较好？贴纸位置改为卡片的顶部中间部分，贴纸贴的随意一点，有一种凌乱而规则的美"）。
-         ⇒ .pj-scene__hang 整层删除；贴纸从左上角挪到**卡顶正中**，圆心压在卡顶那条 2px 墨线上，
-         逐项目落点写在 projects-carousel.js 的 WOBBLE 表里（凌乱 = 四组具体落点，
-         规则 = 都在同一个区间、同一尺寸、同一平涂）。摆动轴心与缩放不动点随之回到 `50% 0`。
-         同批：页面 max-width 1440 → 1200（= 导航栏），卡片 29.8vh → 27vh，卡间隙 1.6vw → 1.8vw。
-         第二百八十五批 2026-09-16：**两侧补上真正的淡出**（主人"左右两边卡片淡化进入/进出的
-         效果做的不是很好，明显能看的到淡化的边界"）。量出来的结论是这里**根本没有"淡"** ——
-         两侧的"淡化"只来自 JS 写的**一个整张卡共用的** opacity，卡片不会在边缘变淡，它只是整体
-         变暗、然后在 .pj-scenes 的裁剪线上被硬切一刀（1440 那把刀 85.6 亮度级；390 的屏沿上
-         卡纸还剩 ~10 级 —— 邻卡 230.7px 里只有 33.7px 在屏内）。⇒ 把 mask 挂到 .pj-scenes
-         （它就是那个裁剪盒）上，渐变终点落在盒边，
-         裁剪线那一列的 alpha 恒为 0。淡出带宽度 --pj-fade 是**算出来的**不是调出来的：
-         主角卡到裁剪线的余量 = (盒宽 − 卡宽)/2，淡出带绝不能碰到主角卡（扫过 320…1920，
-         最小余量 14.7px）。 -->
-    <section class="about-bento projects-bento" id="projects-intro" aria-label="项目列表" data-page-node-id="b58k4PgakGPOSiLCBywrtt">
-      <div class="pj-scenes" id="projectScenes" aria-label="项目立牌" data-page-node-id="PbEB9EbeHYCWoqqUE37UIx">
-        <div class="pj-stage" data-page-node-id="km9hF6YRlvEwUAEVMeESlJ"></div>
+    <section class="about-bento projects-bento" id="projects-intro" aria-label="项目列表">
+      <div class="pj-scenes" id="projectScenes" role="region" aria-label="项目立牌，使用左右方向键切换，回车打开项目">
+        <div class="pj-stage"></div>
       </div>
     </section>
   </main>
 
-  <!-- nav 已解析完，立即设好主题文字 label（与首页同款，同步执行防闪） -->
   <script>
     var dark = document.documentElement.classList.contains('theme-dark');
     var label = dark ? 'Light' : 'Dark';
-    var d = document.getElementById('themeLabelDesktop');
     var m = document.getElementById('themeLabelMobile');
-    d && (d.textContent = label);
     m && (m.textContent = label);
   </script>
 
-  <!-- 全屏动态背景（与 index.html 同款配置）：canvas-nest 粒子 + ribbons 飘带 -->
-  <script id="canvas_nest" defer="defer" opacity="0.6" zIndex="-1" count="99" mobile="true" src="../assets/js/canvas-nest.js?v=b43ad40710"></script>
-  <script id="fluttering_ribbon" defer="defer" src="../assets/js/canvas-ribbons.js?v=7ab9498a51"></script>
+  <script src="../assets/js/loader.min.js?v=91d74e3aee" defer></script>
+  <script src="../assets/js/script.min.js?v=d9b6d0d7bc" defer></script>
 
-  <script src="../assets/js/loader.js?v=e21ce9cd02" defer></script>
-  <script src="../assets/js/script.js?v=81054daa4f" defer></script>
-  <!-- 项目页 Skewed Carousel 引擎（第一百八十批） -->
-  <script src="../assets/js/projects-carousel.js?v=be7a0ec8c3" defer></script>
+  <script src="../assets/js/projects-carousel.min.js?v=47e84b678f" defer></script>
 </body>
 </html>

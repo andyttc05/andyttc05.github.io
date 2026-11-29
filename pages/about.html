@@ -1,35 +1,22 @@
 <!DOCTYPE html>
 <html lang="zh-CN" data-scroll="native">
-<!-- 滚动触感（2026-09-21 主人"网页滑动手感调回和普通页面的滑动手感一样"）：本页写
-     data-scroll="native" —— 退回浏览器原生滚动，script.js 那套自研滚轮平滑整体让位。
-     历史：09-07 曾在子页面写它，09-14 主人要"所有页面都使用首页的滑动触感"撤销过一次，
-     09-21 再统一收回原生；该属性始终是引擎的逃生开关（写了它引擎直接 return）。 -->
+
 <head>
 <meta charset="UTF-8">
 <meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="关于时雨时猫，分享作品和生活的地方">
 <meta name="theme-color" content="#ffffff">
+<link rel="canonical" href="https://andyttc05.github.io/pages/about.html">
 <title>关于 — rain.meow</title>
-<!-- 导航观感三件套（2026-09-13 主人"参考 tblog.mmzhiku.xyz，优化加载体验与闪烁"）
-     ① html 底色内联在 head：style.css 到达前也不会白闪（深色用户不再先白一下）；
-        ⚠️ 2026-09-26：亮色串 #ffffff → #f5f5f7。它必须等于 style.css 的 `--color-canvas`
-        （画布），**不是** --color-paper —— 两边不同值就会先闪一下 10 级的白。
-     ② 站内导航判据：从站内某页点进来（referrer 同源，或用会话标记 rm-visited
-        兜底）时给 <html> 加 .nav-instant，
-        全屏加载页连第一帧都不画（display:none 见 ../assets/css/loader.css），
-        加载页只留给会话的第一次进入做品牌落地；
-     ③ speculationrules：悬停站内链接即预取下一页，点击时文档已在 HTTP 缓存里。
-     三者都是渐进增强 —— 不支持的浏览器原样走老行为。 -->
+
 <style>
-  /* color-scheme 写在这里（与 style.css 那两条同值）：它决定**浏览器自己**画的那层底色 ——
-     刷新时 style.css 还没到货的那一帧、以及滚动越界的区域都吃它。style.css 里那两条要等
-     CSS 到货才生效，刷新时来不及 ⇒ 深色用户在浅色系统下会先闪一下白。 */
+
   html { background: #eef3fb; color-scheme: light; }
   html.theme-dark { background: #131a26; color-scheme: dark; }
 </style>
 <style id="early-vt">
-/* early-vt: 跨文档过渡的动画定义提前到 head（改这 7 行要连 style.css 一起看）*/
+
 @view-transition { navigation: auto; }
 ::view-transition-group(root) { background: var(--color-canvas, #eef3fb); }
 ::view-transition-old(root) { animation: nav-vt-out 450ms ease both; }
@@ -42,9 +29,7 @@
   (function () {
     var de = document.documentElement;
     var internal = false;
-    /* ① 主判据 referrer 同源 = 从站内某页点进来。不依赖任何存储、同步可读 ——
-       实测 sessionStorage 在本页 head 里偶发取不到（12 次里 2 次抛错），
-       所以存储只当兜底，不当主判据。 */
+
     try {
       if (document.referrer) {
         var a = document.createElement('a');
@@ -52,59 +37,28 @@
         internal = a.origin === location.origin;
       }
     } catch (e) {}
-    /* ② 本次会话已经看过至少一页：referrer 被策略剥掉（外部 no-referrer 等）时兜底 */
+
     try {
       if (sessionStorage.getItem('rm-visited') === '1') internal = true;
       else if (!document.prerendering) sessionStorage.setItem('rm-visited', '1');
     } catch (e) {}
-    /* ②b 存储兜底（2026-09-27）：上面 ② 在 Safari 会整段失效（sessionStorage 在本页 head 里
-       偶发抛错，本仓实测 12 次里 2 次），而 ① 对"地址栏重新回车 / 无 referrer 的自站再进"
-       也拿不到 —— 两条一起失效时，站内的一跳会被判成"外来首次访问"：加载页上来、入场重播
-       （主人「刷新时任何情况都强制有个白色底的加载动画 / 还在闪」）。
-       会话 Cookie 不跟着抛，且 Safari 封的是第三方 Cookie、第一方照常读写。
-       不设 Max-Age ⇒ 会话级，语义与 ② 一致（加载页只留给"会话的第一次进入"做品牌落地）。
-       ⚠️ 它比 sessionStorage 宽一档（同浏览器会话的**新标签页**也算"已看过"）—— 这是刻意的：
-       加载页是"会话的第一次进入"的语汇，不是"每个标签页的第一次"。 */
+
     try {
       if (/(?:^|;\s*)rm-visited=1/.test(document.cookie)) internal = true;
       else if (!document.prerendering) document.cookie = 'rm-visited=1; path=/; SameSite=Lax';
     } catch (e) {}
-    /* ③ 跨文档过渡会「拍快照」的那一跳才需要把入场载体钉在终态（快照得拍到完整页）。
-       刷新**没有**过渡 ⇒ 钉了只会让首屏先画一帧完整页、下一帧又回退到入场初始态重播
-       —— 主人 2026-09-27「主页刷新时闪了一下 / 好奇怪」。所以钉子改由 `.nav-vt` 控制，刷新不给。
-       ⚠️ `.nav-instant` 本身不能省：loader.css 靠它连第一帧都不画加载页。 */
+
     var navType = '';
     try { var ne = performance.getEntriesByType('navigation')[0]; navType = ne ? ne.type : ''; } catch (e) {}
-    /* 刷新一律按"站内"处理，不看 referrer / sessionStorage —— 刷新不可能是"外来首次访问"。
-       严格隐私（referrer 被剥 + sessionStorage 不可用）下原先会判成外来 ⇒ 走冷加载那条路：
-       入场重播（新页首帧是空页）+ 幕布可能上来把入场开头吃掉 ——
-       主人 2026-09-27「还是 safari 有问题 / 主页刷新登场动画会被吞」。 */
+
     if (navType === 'reload') internal = true;
     if (internal) {
       de.classList.add('nav-instant');
       if (navType !== 'reload') de.classList.add('nav-vt');
-      /* 刷新：不重播「到达」那套**家具**入场，巨字则与"到达"共用同一套逐字弹出。
-         第十九轮（2026-09-28）主人：「从其他页切换到主页，动画正常，但在主页 command+R /
-         点击 rain.meow 刷新页面，"时雨时猫"登场动画好奇怪」⇒ 撤掉刷新专用的"巨字原地
-         逐字上浮 10px"，巨字回到 `hero-char-pop`（下面那条宽守卫 + style.css 的 .nav-reload 段）。
-         ⚠️ 刷新**没有**「到达」那 450ms 交叉淡化 ⇒ 首帧就是"标题还没弹出"的一页，随后
-            0.1~0.7s 里逐字长齐 —— 这正是主人点名的"正常"那一套；别再给刷新加遮盖 / 可见
-            起点 / 缩放（style.css 里列了五种退过的写法，改前先读）。
-         ⚠️ 家具（文字 / 立绘 / CTA）另论：自第十八轮起**首帧即终态**，不许 opacity 从 0 起 ——
-            否则就是主人 2026-09-27 说的「页面刷新还是有闪烁」（实测空页 100~170ms + 重建
-            ~600ms：把正在看的完整页切成空页再长回来）。所以这一跳唯一会变的就是标题。
-         ⚠️ 只掐刷新这一条：`.nav-vt`（快照态）与冷加载那条路一个字不动。 */
+
       else de.classList.add('nav-reload');
     }
-    /* ③ 跨文档过渡的「快照已拍」信号 —— **必须挂在 main 的 head 里**，不能留给 loader.js。
-       loader.js 是 `defer`，而 pagereveal 有时比 defer 脚本还早到（2026-09-27 实测新文档
-       +4~23ms 都有），事件先到就永远收不到 ⇒ 只好退回 setTimeout(open, 350) 兜底；那 350ms 里
-       页面停在快照态（入场载体全被压在终态，看着「已经完工」），随后整体回退重播入场
-       —— 观感就是主人说的「切换页面时开场动画会有点卡顿」。实测 HEAD 站内点击 20 跳里
-       5 跳（25%）中招，且目标页越轻越容易中。所以由本块（在样式表之前、全站逐字节相同）
-       先接住，loader.js 的 navGate 优先读 window.__rmNavVT。
-       ⚠️ 值与 `open()` 的判据同源：null = 本次没起过渡（刷新/被跳过）⇒ 立即开闸。
-       ⚠️ 本块受 tools/stamp.mjs 的 SNIPPET 检查（各页必须逐字节一致），改一处就要全站改。 */
+
     window.addEventListener('pagereveal', function (e) {
       window.__rmNavVT = (e && e.viewTransition) || null;
     });
@@ -114,8 +68,9 @@
 {"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}
 </script>
 <script>
-  /* 首屏防闪烁（与首页同款）：localStorage + matchMedia，现代浏览器专属 */
-  var saved = localStorage.getItem('rainmeow-theme');
+
+  var saved;
+  try { saved = localStorage.getItem('rainmeow-theme'); } catch {}
   var dark = saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.classList.toggle('theme-dark', dark);
   document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#131a26' : '#ffffff');
@@ -125,8 +80,7 @@
   .icon-moon { display: block; }
   .theme-dark .icon-sun { display: block; }
   .theme-dark .icon-moon { display: none; }
-  /* 加载页关键定位（第一百四十五批）：先于 loader.css 就位 —— 首帧即全屏覆盖 + 主题底色，
-     防 loader.css 未就绪时页面内容透出；完整视觉（品牌/雨丝/进度条）在 loader.css */
+
   #pageLoader {
     position: fixed; inset: 0; z-index: 9999;
     display: grid; place-items: center;
@@ -142,30 +96,17 @@
 <link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/fonts/ibm-plex-serif-700-italic.latin.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/fonts/ibm-plex-sans-400-normal.latin.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/fonts/ibm-plex-mono-400-normal.latin.woff2">
-<!-- 本地自托管字体（第一百四十八批 2026-08-22 主人"字体一并接入"）：
-     替换 Google Fonts CDN —— woff2 本地化，latin/latin-ext 子集分段加载，
-     中文走系统字体回退（与原行为一致）；@font-face 声明见 ../assets/css/fonts.css -->
-<link rel="stylesheet" href="../assets/css/fonts.css?v=1aa8a077dd">
+
+<link rel="stylesheet" href="../assets/css/fonts.min.css?v=df3fe59c4c">
 <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg">
-<!-- 全屏加载页样式（第一百四十六批 2026-08-22 主人"加载界面简洁一点"）：
-     独立于 style.css（coming-soon 页不引 style.css 也要用），三个页面共用 -->
-<link rel="stylesheet" href="../assets/css/loader.css?v=5ce8d862e9">
-<link rel="stylesheet" href="../assets/css/style.css?v=704ebf50fa">
+<link rel="manifest" href="../manifest.json">
+<link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
+
+<link rel="stylesheet" href="../assets/css/loader.min.css?v=41f1452c92">
+<link rel="stylesheet" href="../assets/css/style.min.css?v=21197c2ae7">
 </head>
 <body>
 
-  <!-- 全屏加载页（第一百四十七批 2026-08-22 主人"不喜欢品牌猫 favicon 的加载页，参考
-       https://github.com/bistutzyy/taozhiyy"）：taozhiyy 同款 three-body loader ——
-       三个圆点轨道摆动 + 整体旋转的纯 CSS 动态图形（无文字无进度条无品牌图标）。
-       样式：assets/css/loader.css；逻辑：assets/js/loader.js（第一百五十五批 2026-08-23
-       渐进式加载：不再等图片，window load + 字体就绪即放行 —— 图片不阻塞首屏渲染，
-       技能图标/游戏 logo/联系方式图全 loading=lazy 按需到位，CSS .is-loaded 淡入兜底；
-       其余决策保持：bfcache 跳过、秒开不闪、首访最短展示、慢网放宽、兜底上限不锁页面；
-       就绪同时给 <html> 加 .page-ready 并派发 pageReady 事件，
-       script.js 的 hero 入场 / 打字机 / about 标题弹出都靠它才播）。
-       noscript 兜底：JS 禁用时直接隐藏加载页，页面内容照常可见。 -->
-  <!-- ⚠️ 加载幕布是设计特色，别删：只在本次会话第一次进入时露脸（站内点击 / 刷新都不画）。
-       守卫见 tools/stamp.mjs 的 CURTAIN 那条 + README「加载幕布」一节。 -->
   <div id="pageLoader" role="status" aria-label="页面加载中">
     <div class="page-loader-three" aria-hidden="true">
       <div class="page-loader-dot"></div>
@@ -175,9 +116,7 @@
   </div>
   <noscript><style>#pageLoader{display:none}</style></noscript>
   <script>
-    /* 第一百四十五批兜底：loader.js 未加载/异常时（defer 脚本被屏蔽、CDN 404 等），
-       load+2s 后强制解除加载页 —— 页面绝不因加载页而不可见。
-       正常路径 loader.js 已先完成，此段检查 .page-ready 幂等跳过。 */
+
     window.addEventListener('load', function () {
       setTimeout(function () {
         var loader = document.getElementById('pageLoader');
@@ -192,7 +131,6 @@
     });
   </script>
 
-  <!-- 页面滑动进度条：与首页同款，fixed 顶部，scaleX 由 script.js 驱动 -->
   <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
 
   <a href="#about-intro" class="skip-link">跳到主要内容</a>
@@ -200,110 +138,75 @@
   <nav class="nav" id="nav">
     <div class="nav-inner">
       <a href="../index.html" class="nav-brand" aria-label="rain.meow 主页">rain.meow</a>
-      <ul class="nav-links">
-        <li class="nav-hover-indicator" aria-hidden="true"></li>
-        <li><a href="projects.html">项目</a></li>
-        <li><a href="posts.html">动态</a></li>
-        <li><a href="photos.html">照片</a></li>
-        <li><a href="about.html">关于</a></li>
-      </ul>
-      <div class="nav-actions">
-        <span class="nav-actions-indicator" aria-hidden="true"></span>
-        <button class="nav-icon" id="themeToggleDesktop" aria-label="切换主题">
-          <svg class="icon-moon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
-          <svg class="icon-sun" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-          <span class="nav-icon-label" id="themeLabelDesktop">Dark</span>
-        </button>
-        <a class="nav-icon" id="langToggleDesktop" href="coming-soon.html" aria-label="语言（建设中）">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
-          <span class="nav-icon-label">EN</span>
-        </a>
-        <button class="hamburger" id="hamburgerBtn" aria-label="菜单" aria-controls="navMenu" aria-expanded="false">
-          <span></span><span></span><span></span>
-        </button>
-      </div>
+      <button class="menu-btn" id="hamburgerBtn" aria-label="打开目录" aria-controls="navMenu" aria-expanded="false">
+        <span class="menu-btn-textWrap" aria-hidden="true">
+          <span class="menu-btn-inner">
+            <span class="menu-btn-line">Menu</span>
+            <span class="menu-btn-line">Close</span>
+          </span>
+        </span>
+        <span class="menu-btn-dots" aria-hidden="true">
+          <span class="menu-btn-dot"></span>
+          <span class="menu-btn-dot"></span>
+        </span>
+      </button>
     </div>
   </nav>
 
-  <nav class="nav-menu" id="navMenu" aria-label="移动端菜单" aria-hidden="true">
-    <header class="nav-menu-header">
-      <!-- 第一百零九批（2026-08-21）：从 span 改为 a —— 手机版抽屉的 rain.meow 可点击：
-           其他页 → 跳转首页；首页 → 拦截导航只关抽屉并滚回顶部 -->
-      <a class="nav-menu-brand" id="navMenuBrand" href="../index.html" aria-label="返回首页并关闭菜单">rain.meow</a>
-      <button class="nav-menu-close" id="navMenuClose" aria-label="关闭菜单">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="18" y1="6" x2="6" y2="18"/>
-          <line x1="6" y1="6" x2="18" y2="18"/>
-        </svg>
-      </button>
-    </header>
-    <div class="nav-menu-body">
-      <ul class="nav-menu-links">
-        <li><a href="projects.html"><span class="label">项目</span><span class="arrow">&rarr;</span></a></li>
-        <li><a href="posts.html"><span class="label">动态</span><span class="arrow">&rarr;</span></a></li>
-        <li><a href="photos.html"><span class="label">相册</span><span class="arrow">&rarr;</span></a></li>
-        <li><a href="about.html"><span class="label">关于</span><span class="arrow">&rarr;</span></a></li>
+  <nav class="nav-menu" id="navMenu" aria-label="站内目录" aria-hidden="true">
+    <div class="menu-card menu-card-links">
+      <ul class="menu-links">
+        <li><a href="../index.html">
+          <span class="menu-link-text">主页</span>
+          <span class="menu-link-mark" aria-hidden="true"><span class="menu-link-dot"></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </a></li>
+        <li><a href="projects.html">
+          <span class="menu-link-text">项目</span>
+          <span class="menu-link-mark" aria-hidden="true"><span class="menu-link-dot"></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </a></li>
+        <li><a href="posts.html">
+          <span class="menu-link-text">动态</span>
+          <span class="menu-link-mark" aria-hidden="true"><span class="menu-link-dot"></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </a></li>
+        <li><a href="photos.html">
+          <span class="menu-link-text">照片</span>
+          <span class="menu-link-mark" aria-hidden="true"><span class="menu-link-dot"></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </a></li>
+        <li><a href="about.html" aria-current="page">
+          <span class="menu-link-text">关于</span>
+          <span class="menu-link-mark" aria-hidden="true"><span class="menu-link-dot"></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </a></li>
       </ul>
     </div>
-    <footer class="nav-menu-footer">
-      <button class="nav-menu-action" id="themeToggle" aria-label="切换主题">
-        <span class="nav-menu-action-hit">
-          <svg class="icon-moon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
-          <svg class="icon-sun" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-          <span id="themeLabelMobile">Dark</span>
+    <div class="menu-card menu-card-tools">
+      <button class="menu-tool" id="themeToggle" type="button" aria-label="切换主题">
+        <span class="menu-tool-icon" aria-hidden="true">
+          <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+          <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
         </span>
+        <span class="menu-tool-label" id="themeLabelMobile">Dark</span>
       </button>
-      <a class="nav-menu-action" id="langToggleMobile" href="coming-soon.html" aria-label="语言（建设中）">
-        <span class="nav-menu-action-hit">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
-          <span>EN</span>
-        </span>
-      </a>
-    </footer>
+    </div>
   </nav>
 
   <main class="about-main">
-    <!-- === About 页：页面标题区（2026-08-20 第七批）===
-         主标题「关于」居中 + accent 色调；副标题「我是谁」在卡片区顶部紧贴卡片。
-         第十二批：加回小站卡(site)；删除 Play/Now/Contact 卡；页面 = 我是谁 + 技能 两区。 -->
+
     <header class="about-hero">
-      <!-- 第一百零三批（2026-08-21）：标题/描述改活泼元气版 ——「本猫来啦」开场；
-           第一百零四批（2026-08-21）：描述结尾去掉「一步一步好好长大」，改「欢迎来逛逛」；
-           第一百零五批（2026-08-21）：描述去掉「住在香港」，改以「爱折腾」开场 -->
+
       <h1 class="about-title" aria-label="本猫来啦"><span class="about-title-char hl">本</span><span class="about-title-char hl">猫</span><span class="about-title-char">来</span><span class="about-title-char">啦</span></h1>
       <p class="about-hero-desc">一只爱折腾的猫，听雨、写码、打游戏，欢迎来逛逛</p>
     </header>
 
-    <!-- === 自我介绍区（第四十六批 2026-08-20 主人重设计）：
-         - 移除 welcome 卡（原 .about-card-hello）
-         - "猫猫在此" 重新设计为"自我介绍"
-         - me + site 合并为 .about-card-intro（左半 span 6），合并内容 + 加"住在香港"
-         - 新增 .about-card-poem 诗意卡（右半 span 6），与 intro 等宽成对
-         - 第五十四批：移除全部副标题描述（.about-sub-line + .about-sub-desc） -->
     <section class="about-bento" id="about-intro" aria-labelledby="about-sub-0">
-      <!-- 第一百零三批：副标题改为邀请语「来认识本猫」 -->
+
       <p class="about-sub" id="about-sub-0">来认识<span class="hl">本猫</span></p>
       <div class="about-grid">
-        <!-- 自我介绍卡（左半）：第一百零三批（2026-08-21）名字加"我是"；
-             第一百零四批（2026-08-21）：正文再改 —— 去破折号/冒号、去"靠独处充电"等 AI 味表达，
-             口语短句贴近主人原话（香港/HKUST大二/数据科学/INTJ·I人/游戏游泳/冲浪自学/vibe coding）；
-             第一百零五批（2026-08-21）：「住在香港」→「生活在香港」 -->
+
         <div class="about-card about-card-intro">
           <p class="about-card-name"><span class="about-card-name-me">我是</span>时雨时猫</p>
           <p class="about-card-text">在 HKUST 读大二，专业是<span class="hl">数据科学</span>。MBTI 之前测过，是 INTJ，标准的 I 人。<br>平时喜欢打游戏和游泳，也爱在网上冲浪，研究杂七杂八的东西，自学点有意思的内容。<br>最近在学 <span class="hl">vibe coding</span>，把自己的想法说给 AI 听，让它帮我实现出来。</p>
         </div>
-        <!-- 诗意卡（右半）：第二百八十七批（2026-09-21 主人"设计的可爱一点、真实一点"）整首换掉。
-             旧句（第一百零四批）＝「雨替天空写代码 / 一行落下，一行蒸发 / 我替自己写代码，把想法一行一行变成真的」——
-             毛病是"工整对仗的比喻 + 给自己颁奖"：雨/我 双轨对称，收尾「变成真的」把人往高处抬，
-             像口号不像人写的。新句回到一幕能看见的小场景：下雨、猫占键盘、挪开半只爪子接着写。
-             可爱来自猫真的挡在那儿；真实来自"它耽误我写码"这件具体小事；不再讲道理、不再总结升华。
-             注意：3 行续行必须顶格（<p> 内 white-space: pre-line，缩进会被当成真的空格画出来）。
-             第二百八十八批（2026-09-21 主人"这卡片左方部分空了很多诶"）：**行宽不够，被量出来的**。
-             Playwright 实测 1440 视口：卡内容区 406px，四行短句最长只 176px（「猫趴在我的键盘上」8 字 ×22px）
-             ⇒ 单侧死白 229px = 版心 56%，填充仅 43%。旧句看不出来是因为它第 3 行 19 字会折行、撑满版心；
-             换成四行短句后，空才露出来。修法不是居中（那只是把空摆正），而是**把行写宽**：
-             四行各 11–14 字 → 墨迹 286px，填充 43%→71%（窄屏 44%→72%），左对齐不变，整排与左卡对齐关系不动。
-             实测脚本 ~/.workbuddy/scratch/about-poem-2026-09-21/{probe,candidates}.js（改这块前先重跑它，别靠肉眼猜）。 -->
+
         <div class="about-card about-card-poem">
           <p>窗外的雨从下午一直下到天黑
 猫趴在我的键盘上不肯挪窝
@@ -311,26 +214,19 @@
 接着写我没写完的那几行代码</p>
         </div>
 
-        <!-- 技能/游戏 Section 标题通用类 about-sub-section（grid 内 span 12 满行靠左） -->
         <p class="about-sub about-sub-section" id="about-sub-skills"><span class="hl">会的</span>本事</p>
 
-        <!-- Skills 卡：logo loop 双向（上方 工具 右→左 / 下方 语言 左→右）
-             引擎 about-loop.js：rAF + 平滑速度 + 动态复制份数 + hover 减速 + 边缘 fade
-             + 第一百二十三批（2026-08-21 主人"循环卡片支持拖拽拉动"）：pointer 拖拽跟随 +
-             松手惯性衰减回自动滚动；触摸纵向翻页不受影响（touch-action: pan-y）
-             (2026-08-20 主人：Tools/Languages 中文；描述加长；Harness = DeepSeek Harness(开源的 Agent 框架)；
-             VS Code 换 devicon 彩色图标(原 simpleicons visualstudiocode 404 破图)；图标 https://pub-4a7ebf0d83dc43fe81c6d3a51b017cfc.r2.dev/icons/skills/ 本地化) -->
         <div class="about-card about-card-skills">
           <p class="skills-label">工具</p>
           <div class="skills-loop" data-direction="left" data-speed="55" data-hover="12" aria-label="工具循环">
             <div class="skills-loop-viewport">
               <div class="skills-loop-track">
                 <ul class="skills-loop-list">
-                  <li class="skills-chip"><img src="https://pub-4a7ebf0d83dc43fe81c6d3a51b017cfc.r2.dev/icons/skills/deepseek.svg" alt="" width="28" height="28" loading="lazy" decoding="async"><span class="skills-chip-text"><span class="skills-chip-name">DeepSeek</span><span class="skills-chip-desc">国产大模型，写码问答</span></span></li>
-                  <li class="skills-chip"><img src="https://pub-4a7ebf0d83dc43fe81c6d3a51b017cfc.r2.dev/icons/skills/deepseek-harness.svg" alt="" width="28" height="28" loading="lazy" decoding="async"><span class="skills-chip-text"><span class="skills-chip-name">DSH</span><span class="skills-chip-desc">开源 Agent 框架</span></span></li>
-                  <li class="skills-chip"><img src="https://pub-4a7ebf0d83dc43fe81c6d3a51b017cfc.r2.dev/icons/skills/workbuddy.svg" alt="" width="28" height="28" loading="lazy" decoding="async"><span class="skills-chip-text"><span class="skills-chip-name">WorkBuddy</span><span class="skills-chip-desc">腾讯 AI 搭子，办公全能</span></span></li>
-                  <li class="skills-chip"><img src="https://pub-4a7ebf0d83dc43fe81c6d3a51b017cfc.r2.dev/icons/skills/vscode.svg" alt="" width="28" height="28" loading="lazy" decoding="async"><span class="skills-chip-text"><span class="skills-chip-name">VS Code</span><span class="skills-chip-desc">主力代码编辑器</span></span></li>
-                  <li class="skills-chip"><img src="https://pub-4a7ebf0d83dc43fe81c6d3a51b017cfc.r2.dev/icons/skills/git.svg" alt="" width="28" height="28" loading="lazy" decoding="async"><span class="skills-chip-text"><span class="skills-chip-name">Git</span><span class="skills-chip-desc">代码版本与协作</span></span></li>
+                  <li class="skills-chip"><img src="../assets/icons/skills/deepseek.svg" alt="" width="28" height="28" loading="lazy" decoding="async"><span class="skills-chip-text"><span class="skills-chip-name">DeepSeek</span><span class="skills-chip-desc">国产大模型，写码问答</span></span></li>
+                  <li class="skills-chip"><img src="../assets/icons/skills/deepseek-harness.svg" alt="" width="28" height="28" loading="lazy" decoding="async"><span class="skills-chip-text"><span class="skills-chip-name">DSH</span><span class="skills-chip-desc">开源 Agent 框架</span></span></li>
+                  <li class="skills-chip"><img src="../assets/icons/skills/workbuddy.svg" alt="" width="28" height="28" loading="lazy" decoding="async"><span class="skills-chip-text"><span class="skills-chip-name">WorkBuddy</span><span class="skills-chip-desc">腾讯 AI 搭子，办公全能</span></span></li>
+                  <li class="skills-chip"><img src="../assets/icons/skills/vscode.svg" alt="" width="28" height="28" loading="lazy" decoding="async"><span class="skills-chip-text"><span class="skills-chip-name">VS Code</span><span class="skills-chip-desc">主力代码编辑器</span></span></li>
+                  <li class="skills-chip"><img src="../assets/icons/skills/git.svg" alt="" width="28" height="28" loading="lazy" decoding="async"><span class="skills-chip-text"><span class="skills-chip-name">Git</span><span class="skills-chip-desc">代码版本与协作</span></span></li>
                 </ul>
               </div>
             </div>
@@ -340,30 +236,23 @@
             <div class="skills-loop-viewport">
               <div class="skills-loop-track">
                 <ul class="skills-loop-list">
-                  <li class="skills-chip"><img src="https://pub-4a7ebf0d83dc43fe81c6d3a51b017cfc.r2.dev/icons/skills/cplusplus.svg" alt="" width="28" height="28" loading="lazy" decoding="async"><span class="skills-chip-text"><span class="skills-chip-name">C++</span><span class="skills-chip-desc">系统级性能语言</span></span></li>
-                  <li class="skills-chip"><img src="https://pub-4a7ebf0d83dc43fe81c6d3a51b017cfc.r2.dev/icons/skills/python.svg" alt="" width="28" height="28" loading="lazy" decoding="async"><span class="skills-chip-text"><span class="skills-chip-name">Python</span><span class="skills-chip-desc">数据科学与脚本主力</span></span></li>
-                  <li class="skills-chip"><img src="https://pub-4a7ebf0d83dc43fe81c6d3a51b017cfc.r2.dev/icons/skills/sql.svg" alt="" width="28" height="28" loading="lazy" decoding="async"><span class="skills-chip-text"><span class="skills-chip-name">SQL</span><span class="skills-chip-desc">关系型数据库查询</span></span></li>
-                  <li class="skills-chip"><img src="https://pub-4a7ebf0d83dc43fe81c6d3a51b017cfc.r2.dev/icons/skills/html5.svg" alt="" width="28" height="28" loading="lazy" decoding="async"><span class="skills-chip-text"><span class="skills-chip-name">HTML</span><span class="skills-chip-desc">网页内容与结构</span></span></li>
-                  <li class="skills-chip"><img src="https://pub-4a7ebf0d83dc43fe81c6d3a51b017cfc.r2.dev/icons/skills/css.svg" alt="" width="28" height="28" loading="lazy" decoding="async"><span class="skills-chip-text"><span class="skills-chip-name">CSS</span><span class="skills-chip-desc">网页视觉与布局</span></span></li>
-                  <li class="skills-chip"><img src="https://pub-4a7ebf0d83dc43fe81c6d3a51b017cfc.r2.dev/icons/skills/javascript.svg" alt="" width="28" height="28" loading="lazy" decoding="async"><span class="skills-chip-text"><span class="skills-chip-name">JavaScript</span><span class="skills-chip-desc">网页交互与逻辑</span></span></li>
+                  <li class="skills-chip"><img src="../assets/icons/skills/cplusplus.svg" alt="" width="28" height="28" loading="lazy" decoding="async"><span class="skills-chip-text"><span class="skills-chip-name">C++</span><span class="skills-chip-desc">系统级性能语言</span></span></li>
+                  <li class="skills-chip"><img src="../assets/icons/skills/python.svg" alt="" width="28" height="28" loading="lazy" decoding="async"><span class="skills-chip-text"><span class="skills-chip-name">Python</span><span class="skills-chip-desc">数据科学与脚本主力</span></span></li>
+                  <li class="skills-chip"><img src="../assets/icons/skills/sql.svg" alt="" width="28" height="28" loading="lazy" decoding="async"><span class="skills-chip-text"><span class="skills-chip-name">SQL</span><span class="skills-chip-desc">关系型数据库查询</span></span></li>
+                  <li class="skills-chip"><img src="../assets/icons/skills/html5.svg" alt="" width="28" height="28" loading="lazy" decoding="async"><span class="skills-chip-text"><span class="skills-chip-name">HTML</span><span class="skills-chip-desc">网页内容与结构</span></span></li>
+                  <li class="skills-chip"><img src="../assets/icons/skills/css.svg" alt="" width="28" height="28" loading="lazy" decoding="async"><span class="skills-chip-text"><span class="skills-chip-name">CSS</span><span class="skills-chip-desc">网页视觉与布局</span></span></li>
+                  <li class="skills-chip"><img src="../assets/icons/skills/javascript.svg" alt="" width="28" height="28" loading="lazy" decoding="async"><span class="skills-chip-text"><span class="skills-chip-name">JavaScript</span><span class="skills-chip-desc">网页交互与逻辑</span></span></li>
                 </ul>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- 游戏 Section（2026-08-20 主人"做个游戏区"→ 第三十三批"去掉框、加标签、重设计"→ 第四十三批"账号和服务器换位+优化排版"
-             → 第一百二十二批 2026-08-21 主人"错落式散落布局，打破网格呆板感"：三张游戏贴纸卡
-             各自 rotate + 垂直错位，像随意散落在桌上的卡片，替代原大卡内三行列表；
-             hover 上浮回正 + accent 边框/阴影 + 名字变色（明确交互反馈））
-             → 第一百三十九批 2026-08-22 主人"悬浮特效没了 / 可爱杂乱好看一点"：
-             HTML 补上 .game-tile-wrap 包裹层（第一百三十六批 CSS 改 hover 目标时漏改 HTML，
-             导致 hover 全失效）；CSS 侧升级"可爱杂乱"：双向错位 + 彩色和纸胶带 + 缝线描边） -->
         <p class="about-sub about-sub-section" id="about-sub-games">游戏<span class="hl">窝</span></p>
         <div class="game-stack">
           <div class="game-tile-wrap">
             <div class="game-tile game-tile-1">
-              <img class="game-logo" src="https://pub-4a7ebf0d83dc43fe81c6d3a51b017cfc.r2.dev/icons/games/wzry.webp?v=3" alt="王者荣耀" width="160" height="160" decoding="async" loading="lazy">
+              <img class="game-logo" src="../assets/icons/games/wzry.webp?v=3" alt="王者荣耀" width="160" height="160" decoding="async" loading="lazy">
               <p class="game-tile-name">王者荣耀</p>
               <p class="game-tile-server">国服</p>
               <p class="game-tile-account">残梦若归鸿</p>
@@ -371,7 +260,7 @@
           </div>
           <div class="game-tile-wrap">
             <div class="game-tile game-tile-2">
-              <img class="game-logo" src="https://pub-4a7ebf0d83dc43fe81c6d3a51b017cfc.r2.dev/icons/games/hsr.webp?v=3" alt="崩坏：星穹铁道" width="160" height="160" decoding="async" loading="lazy">
+              <img class="game-logo" src="../assets/icons/games/hsr.webp?v=3" alt="崩坏：星穹铁道" width="160" height="160" decoding="async" loading="lazy">
               <p class="game-tile-name">星穹铁道</p>
               <p class="game-tile-server">亚服</p>
               <p class="game-tile-account">839386225</p>
@@ -379,7 +268,7 @@
           </div>
           <div class="game-tile-wrap">
             <div class="game-tile game-tile-3">
-              <img class="game-logo" src="https://pub-4a7ebf0d83dc43fe81c6d3a51b017cfc.r2.dev/icons/games/zzz.webp?v=3" alt="绝区零" width="160" height="160" decoding="async" loading="lazy">
+              <img class="game-logo" src="../assets/icons/games/zzz.webp?v=3" alt="绝区零" width="160" height="160" decoding="async" loading="lazy">
               <p class="game-tile-name">绝区零</p>
               <p class="game-tile-server">亚服</p>
               <p class="game-tile-account">1314904716</p>
@@ -389,19 +278,12 @@
       </div>
     </section>
 
-    <!-- === 联系方式（第九十八批 2026-08-21 主人"网上搜搜联系区卡片排版设计/彩色logo/大小参考favicon预览图/微信跳转官网"）
-         副标题:同款 .about-sub about-sub-section(第九十七批定型);
-         卡片:4 张 bento 卡 —— 彩色品牌 logo(官网原版:微信绿 #07C160 / IG 渐变 / GitHub 黑猫 / Gmail 四色 M,
-         单色剪影弃用),白底 hairline tile 48px,去掉小号 mono 平台标签(图标即平台名),只留 handle;
-         顺序(第一百二十一批 2026-08-21 主人"从左到右微信/IG/GitHub/Email"):微信 → IG → GitHub → Email;
-         SVG 文件 width=600 height=600(与 favicon.svg 预览图同规格);
-         微信卡:点击 → 跳转微信官网 weixin.qq.com(不再复制微信号) -->
     <section class="about-bento about-bento-contact" id="about-contact" aria-labelledby="about-contact-title">
       <div class="about-grid about-grid-contact">
         <p class="about-sub about-sub-section" id="about-contact-title">联系<span class="hl">我</span></p>
         <a class="about-card contact-card" href="https://weixin.qq.com" target="_blank" rel="noopener noreferrer" aria-label="微信官网">
           <span class="contact-card-head">
-            <span class="contact-card-icon"><img src="https://pub-4a7ebf0d83dc43fe81c6d3a51b017cfc.r2.dev/icons/contact/wechat.svg?v=3" alt="WeChat" width="34" height="34" loading="lazy" decoding="async"></span>
+            <span class="contact-card-icon"><img src="../assets/icons/contact/wechat.svg?v=3" alt="WeChat" width="34" height="34" loading="lazy" decoding="async"></span>
             <span class="contact-card-arrow" aria-hidden="true">&rarr;</span>
           </span>
           <span class="contact-card-body">
@@ -410,7 +292,7 @@
         </a>
         <a class="about-card contact-card" href="https://www.instagram.com/_andy_ttc" target="_blank" rel="noopener noreferrer" aria-label="Instagram _andy_ttc">
           <span class="contact-card-head">
-            <span class="contact-card-icon"><img src="https://pub-4a7ebf0d83dc43fe81c6d3a51b017cfc.r2.dev/icons/contact/instagram.svg?v=3" alt="Instagram" width="34" height="34" loading="lazy" decoding="async"></span>
+            <span class="contact-card-icon"><img src="../assets/icons/contact/instagram.svg?v=3" alt="Instagram" width="34" height="34" loading="lazy" decoding="async"></span>
             <span class="contact-card-arrow" aria-hidden="true">&rarr;</span>
           </span>
           <span class="contact-card-body">
@@ -419,7 +301,7 @@
         </a>
         <a class="about-card contact-card" href="https://github.com/andyttc05" target="_blank" rel="noopener noreferrer" aria-label="GitHub andyttc05">
           <span class="contact-card-head">
-            <span class="contact-card-icon"><img src="https://pub-4a7ebf0d83dc43fe81c6d3a51b017cfc.r2.dev/icons/contact/github.svg?v=3" alt="GitHub" width="34" height="34" loading="lazy" decoding="async"></span>
+            <span class="contact-card-icon"><img src="../assets/icons/contact/github.svg?v=3" alt="GitHub" width="34" height="34" loading="lazy" decoding="async"></span>
             <span class="contact-card-arrow" aria-hidden="true">&rarr;</span>
           </span>
           <span class="contact-card-body">
@@ -428,7 +310,7 @@
         </a>
         <a class="about-card contact-card" href="mailto:andyttc2463@gmail.com" aria-label="邮箱 andyttc2463 at gmail.com">
           <span class="contact-card-head">
-            <span class="contact-card-icon"><img src="https://pub-4a7ebf0d83dc43fe81c6d3a51b017cfc.r2.dev/icons/contact/email.svg?v=3" alt="Gmail" width="34" height="34" loading="lazy" decoding="async"></span>
+            <span class="contact-card-icon"><img src="../assets/icons/contact/email.svg?v=3" alt="Gmail" width="34" height="34" loading="lazy" decoding="async"></span>
             <span class="contact-card-arrow" aria-hidden="true">&rarr;</span>
           </span>
           <span class="contact-card-body">
@@ -439,24 +321,16 @@
     </section>
   </main>
 
-  <!-- nav 已解析完，立即设好主题文字 label（与首页同款，同步执行防闪） -->
   <script>
     var dark = document.documentElement.classList.contains('theme-dark');
     var label = dark ? 'Light' : 'Dark';
-    var d = document.getElementById('themeLabelDesktop');
     var m = document.getElementById('themeLabelMobile');
-    d && (d.textContent = label);
     m && (m.textContent = label);
   </script>
 
-  <!-- 全屏动态背景（2026-08-20 主人"关于页背景也用主页的"）：canvas-nest 粒子 + ribbons 飘带，
-       与 index.html 同款配置；script.js 主题切换会经 window.RainNest/RainRibbons.setColor 联动 -->
-  <script id="canvas_nest" defer="defer" opacity="0.6" zIndex="-1" count="99" mobile="true" src="../assets/js/canvas-nest.js?v=b43ad40710"></script>
-  <script id="fluttering_ribbon" defer="defer" src="../assets/js/canvas-ribbons.js?v=7ab9498a51"></script>
+  <script src="../assets/js/loader.min.js?v=91d74e3aee" defer></script>
+  <script src="../assets/js/script.min.js?v=d9b6d0d7bc" defer></script>
 
-  <script src="../assets/js/loader.js?v=e21ce9cd02" defer></script>
-  <script src="../assets/js/script.js?v=81054daa4f" defer></script>
-  <!-- Skills logo loop 双向引擎（第十批）：rAF 平滑 + hover 减速 + 动态复制份数 -->
-  <script src="../assets/js/about-loop.js?v=cddd8bfde2" defer></script>
+  <script src="../assets/js/about-loop.min.js?v=eebcce5c03" defer></script>
 </body>
 </html>

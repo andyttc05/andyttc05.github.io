@@ -1,35 +1,22 @@
 <!DOCTYPE html>
 <html lang="zh-CN" data-scroll="native">
-<!-- 滚动触感（2026-09-21 主人"网页滑动手感调回和普通页面的滑动手感一样"）：本页写
-     data-scroll="native" —— 退回浏览器原生滚动，script.js 那套自研滚轮平滑整体让位。
-     历史：09-07 曾在子页面写它，09-14 主人要"所有页面都使用首页的滑动触感"撤销过一次，
-     09-21 再统一收回原生；该属性始终是引擎的逃生开关（写了它引擎直接 return）。 -->
+
 <head>
 <meta charset="UTF-8">
 <meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="回忆都收在这里，一个地方一本相簿">
 <meta name="theme-color" content="#ffffff">
+<link rel="canonical" href="https://andyttc05.github.io/pages/photos.html">
 <title>照片 — rain.meow</title>
-<!-- 导航观感三件套（2026-09-13 主人"参考 tblog.mmzhiku.xyz，优化加载体验与闪烁"）
-     ① html 底色内联在 head：style.css 到达前也不会白闪（深色用户不再先白一下）；
-        ⚠️ 2026-09-26：亮色串 #ffffff → #f5f5f7。它必须等于 style.css 的 `--color-canvas`
-        （画布），**不是** --color-paper —— 两边不同值就会先闪一下 10 级的白。
-     ② 站内导航判据：从站内某页点进来（referrer 同源，或用会话标记 rm-visited
-        兜底）时给 <html> 加 .nav-instant，
-        全屏加载页连第一帧都不画（display:none 见 ../assets/css/loader.css），
-        加载页只留给会话的第一次进入做品牌落地；
-     ③ speculationrules：悬停站内链接即预取下一页，点击时文档已在 HTTP 缓存里。
-     三者都是渐进增强 —— 不支持的浏览器原样走老行为。 -->
+
 <style>
-  /* color-scheme 写在这里（与 style.css 那两条同值）：它决定**浏览器自己**画的那层底色 ——
-     刷新时 style.css 还没到货的那一帧、以及滚动越界的区域都吃它。style.css 里那两条要等
-     CSS 到货才生效，刷新时来不及 ⇒ 深色用户在浅色系统下会先闪一下白。 */
+
   html { background: #eef3fb; color-scheme: light; }
   html.theme-dark { background: #131a26; color-scheme: dark; }
 </style>
 <style id="early-vt">
-/* early-vt: 跨文档过渡的动画定义提前到 head（改这 7 行要连 style.css 一起看）*/
+
 @view-transition { navigation: auto; }
 ::view-transition-group(root) { background: var(--color-canvas, #eef3fb); }
 ::view-transition-old(root) { animation: nav-vt-out 450ms ease both; }
@@ -42,9 +29,7 @@
   (function () {
     var de = document.documentElement;
     var internal = false;
-    /* ① 主判据 referrer 同源 = 从站内某页点进来。不依赖任何存储、同步可读 ——
-       实测 sessionStorage 在本页 head 里偶发取不到（12 次里 2 次抛错），
-       所以存储只当兜底，不当主判据。 */
+
     try {
       if (document.referrer) {
         var a = document.createElement('a');
@@ -52,59 +37,28 @@
         internal = a.origin === location.origin;
       }
     } catch (e) {}
-    /* ② 本次会话已经看过至少一页：referrer 被策略剥掉（外部 no-referrer 等）时兜底 */
+
     try {
       if (sessionStorage.getItem('rm-visited') === '1') internal = true;
       else if (!document.prerendering) sessionStorage.setItem('rm-visited', '1');
     } catch (e) {}
-    /* ②b 存储兜底（2026-09-27）：上面 ② 在 Safari 会整段失效（sessionStorage 在本页 head 里
-       偶发抛错，本仓实测 12 次里 2 次），而 ① 对"地址栏重新回车 / 无 referrer 的自站再进"
-       也拿不到 —— 两条一起失效时，站内的一跳会被判成"外来首次访问"：加载页上来、入场重播
-       （主人「刷新时任何情况都强制有个白色底的加载动画 / 还在闪」）。
-       会话 Cookie 不跟着抛，且 Safari 封的是第三方 Cookie、第一方照常读写。
-       不设 Max-Age ⇒ 会话级，语义与 ② 一致（加载页只留给"会话的第一次进入"做品牌落地）。
-       ⚠️ 它比 sessionStorage 宽一档（同浏览器会话的**新标签页**也算"已看过"）—— 这是刻意的：
-       加载页是"会话的第一次进入"的语汇，不是"每个标签页的第一次"。 */
+
     try {
       if (/(?:^|;\s*)rm-visited=1/.test(document.cookie)) internal = true;
       else if (!document.prerendering) document.cookie = 'rm-visited=1; path=/; SameSite=Lax';
     } catch (e) {}
-    /* ③ 跨文档过渡会「拍快照」的那一跳才需要把入场载体钉在终态（快照得拍到完整页）。
-       刷新**没有**过渡 ⇒ 钉了只会让首屏先画一帧完整页、下一帧又回退到入场初始态重播
-       —— 主人 2026-09-27「主页刷新时闪了一下 / 好奇怪」。所以钉子改由 `.nav-vt` 控制，刷新不给。
-       ⚠️ `.nav-instant` 本身不能省：loader.css 靠它连第一帧都不画加载页。 */
+
     var navType = '';
     try { var ne = performance.getEntriesByType('navigation')[0]; navType = ne ? ne.type : ''; } catch (e) {}
-    /* 刷新一律按"站内"处理，不看 referrer / sessionStorage —— 刷新不可能是"外来首次访问"。
-       严格隐私（referrer 被剥 + sessionStorage 不可用）下原先会判成外来 ⇒ 走冷加载那条路：
-       入场重播（新页首帧是空页）+ 幕布可能上来把入场开头吃掉 ——
-       主人 2026-09-27「还是 safari 有问题 / 主页刷新登场动画会被吞」。 */
+
     if (navType === 'reload') internal = true;
     if (internal) {
       de.classList.add('nav-instant');
       if (navType !== 'reload') de.classList.add('nav-vt');
-      /* 刷新：不重播「到达」那套**家具**入场，巨字则与"到达"共用同一套逐字弹出。
-         第十九轮（2026-09-28）主人：「从其他页切换到主页，动画正常，但在主页 command+R /
-         点击 rain.meow 刷新页面，"时雨时猫"登场动画好奇怪」⇒ 撤掉刷新专用的"巨字原地
-         逐字上浮 10px"，巨字回到 `hero-char-pop`（下面那条宽守卫 + style.css 的 .nav-reload 段）。
-         ⚠️ 刷新**没有**「到达」那 450ms 交叉淡化 ⇒ 首帧就是"标题还没弹出"的一页，随后
-            0.1~0.7s 里逐字长齐 —— 这正是主人点名的"正常"那一套；别再给刷新加遮盖 / 可见
-            起点 / 缩放（style.css 里列了五种退过的写法，改前先读）。
-         ⚠️ 家具（文字 / 立绘 / CTA）另论：自第十八轮起**首帧即终态**，不许 opacity 从 0 起 ——
-            否则就是主人 2026-09-27 说的「页面刷新还是有闪烁」（实测空页 100~170ms + 重建
-            ~600ms：把正在看的完整页切成空页再长回来）。所以这一跳唯一会变的就是标题。
-         ⚠️ 只掐刷新这一条：`.nav-vt`（快照态）与冷加载那条路一个字不动。 */
+
       else de.classList.add('nav-reload');
     }
-    /* ③ 跨文档过渡的「快照已拍」信号 —— **必须挂在 main 的 head 里**，不能留给 loader.js。
-       loader.js 是 `defer`，而 pagereveal 有时比 defer 脚本还早到（2026-09-27 实测新文档
-       +4~23ms 都有），事件先到就永远收不到 ⇒ 只好退回 setTimeout(open, 350) 兜底；那 350ms 里
-       页面停在快照态（入场载体全被压在终态，看着「已经完工」），随后整体回退重播入场
-       —— 观感就是主人说的「切换页面时开场动画会有点卡顿」。实测 HEAD 站内点击 20 跳里
-       5 跳（25%）中招，且目标页越轻越容易中。所以由本块（在样式表之前、全站逐字节相同）
-       先接住，loader.js 的 navGate 优先读 window.__rmNavVT。
-       ⚠️ 值与 `open()` 的判据同源：null = 本次没起过渡（刷新/被跳过）⇒ 立即开闸。
-       ⚠️ 本块受 tools/stamp.mjs 的 SNIPPET 检查（各页必须逐字节一致），改一处就要全站改。 */
+
     window.addEventListener('pagereveal', function (e) {
       window.__rmNavVT = (e && e.viewTransition) || null;
     });
@@ -114,8 +68,9 @@
 {"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}
 </script>
 <script>
-  /* 首屏防闪烁（与首页同款）：localStorage + matchMedia，现代浏览器专属 */
-  var saved = localStorage.getItem('rainmeow-theme');
+
+  var saved;
+  try { saved = localStorage.getItem('rainmeow-theme'); } catch {}
   var dark = saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.classList.toggle('theme-dark', dark);
   document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#131a26' : '#ffffff');
@@ -125,8 +80,7 @@
   .icon-moon { display: block; }
   .theme-dark .icon-sun { display: block; }
   .theme-dark .icon-moon { display: none; }
-  /* 加载页关键定位（第一百四十五批）：先于 loader.css 就位 —— 首帧即全屏覆盖 + 主题底色，
-     防 loader.css 未就绪时页面内容透出；完整视觉（品牌/雨丝/进度条）在 loader.css */
+
   #pageLoader {
     position: fixed; inset: 0; z-index: 9999;
     display: grid; place-items: center;
@@ -142,30 +96,17 @@
 <link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/fonts/ibm-plex-serif-700-italic.latin.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/fonts/ibm-plex-sans-400-normal.latin.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/fonts/ibm-plex-mono-400-normal.latin.woff2">
-<!-- 本地自托管字体（第一百四十八批 2026-08-22 主人"字体一并接入"）：
-     替换 Google Fonts CDN —— woff2 本地化，latin/latin-ext 子集分段加载，
-     中文走系统字体回退（与原行为一致）；@font-face 声明见 ../assets/css/fonts.css -->
-<link rel="stylesheet" href="../assets/css/fonts.css?v=1aa8a077dd">
+
+<link rel="stylesheet" href="../assets/css/fonts.min.css?v=df3fe59c4c">
 <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg">
-<!-- 全屏加载页样式（第一百四十六批 2026-08-22 主人"加载界面简洁一点"）：
-     独立于 style.css（coming-soon 页不引 style.css 也要用），三个页面共用 -->
-<link rel="stylesheet" href="../assets/css/loader.css?v=5ce8d862e9">
-<link rel="stylesheet" href="../assets/css/style.css?v=704ebf50fa">
+<link rel="manifest" href="../manifest.json">
+<link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
+
+<link rel="stylesheet" href="../assets/css/loader.min.css?v=41f1452c92">
+<link rel="stylesheet" href="../assets/css/style.min.css?v=21197c2ae7">
 </head>
 <body>
 
-  <!-- 全屏加载页（第一百四十七批 2026-08-22 主人"不喜欢品牌猫 favicon 的加载页，参考
-       https://github.com/bistutzyy/taozhiyy"）：taozhiyy 同款 three-body loader ——
-       三个圆点轨道摆动 + 整体旋转的纯 CSS 动态图形（无文字无进度条无品牌图标）。
-       样式：assets/css/loader.css；逻辑：assets/js/loader.js（第一百五十五批 2026-08-23
-       渐进式加载：不再等图片，window load + 字体就绪即放行 —— 图片不阻塞首屏渲染，
-       技能图标/游戏 logo/联系方式图全 loading=lazy 按需到位，CSS .is-loaded 淡入兜底；
-       其余决策保持：bfcache 跳过、秒开不闪、首访最短展示、慢网放宽、兜底上限不锁页面；
-       就绪同时给 <html> 加 .page-ready 并派发 pageReady 事件，
-       script.js 的 hero 入场 / 打字机 / about 标题弹出都靠它才播）。
-       noscript 兜底：JS 禁用时直接隐藏加载页，页面内容照常可见。 -->
-  <!-- ⚠️ 加载幕布是设计特色，别删：只在本次会话第一次进入时露脸（站内点击 / 刷新都不画）。
-       守卫见 tools/stamp.mjs 的 CURTAIN 那条 + README「加载幕布」一节。 -->
   <div id="pageLoader" role="status" aria-label="页面加载中">
     <div class="page-loader-three" aria-hidden="true">
       <div class="page-loader-dot"></div>
@@ -175,7 +116,6 @@
   </div>
   <noscript><style>#pageLoader{display:none}</style></noscript>
 
-  <!-- 页面滑动进度条：与首页同款，fixed 顶部，scaleX 由 script.js 驱动 -->
   <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
 
   <a href="#photos-intro" class="skip-link">跳到主要内容</a>
@@ -183,101 +123,59 @@
   <nav class="nav" id="nav">
     <div class="nav-inner">
       <a href="../index.html" class="nav-brand" aria-label="rain.meow 主页">rain.meow</a>
-      <ul class="nav-links">
-        <li class="nav-hover-indicator" aria-hidden="true"></li>
-        <li><a href="projects.html">项目</a></li>
-        <li><a href="posts.html">动态</a></li>
-        <li><a href="photos.html" aria-current="page">照片</a></li>
-        <li><a href="about.html">关于</a></li>
-      </ul>
-      <div class="nav-actions">
-        <span class="nav-actions-indicator" aria-hidden="true"></span>
-        <button class="nav-icon" id="themeToggleDesktop" aria-label="切换主题">
-          <svg class="icon-moon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
-          <svg class="icon-sun" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-          <span class="nav-icon-label" id="themeLabelDesktop">Dark</span>
-        </button>
-        <a class="nav-icon" id="langToggleDesktop" href="coming-soon.html" aria-label="语言（建设中）">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
-          <span class="nav-icon-label">EN</span>
-        </a>
-        <button class="hamburger" id="hamburgerBtn" aria-label="菜单" aria-controls="navMenu" aria-expanded="false">
-          <span></span><span></span><span></span>
-        </button>
-      </div>
+      <button class="menu-btn" id="hamburgerBtn" aria-label="打开目录" aria-controls="navMenu" aria-expanded="false">
+        <span class="menu-btn-textWrap" aria-hidden="true">
+          <span class="menu-btn-inner">
+            <span class="menu-btn-line">Menu</span>
+            <span class="menu-btn-line">Close</span>
+          </span>
+        </span>
+        <span class="menu-btn-dots" aria-hidden="true">
+          <span class="menu-btn-dot"></span>
+          <span class="menu-btn-dot"></span>
+        </span>
+      </button>
     </div>
   </nav>
 
-  <nav class="nav-menu" id="navMenu" aria-label="移动端菜单" aria-hidden="true">
-    <header class="nav-menu-header">
-      <!-- 第一百零九批（2026-08-21）：从 span 改为 a —— 手机版抽屉的 rain.meow 可点击：
-           其他页 → 跳转首页；首页 → 拦截导航只关抽屉并滚回顶部 -->
-      <a class="nav-menu-brand" id="navMenuBrand" href="../index.html" aria-label="返回首页并关闭菜单">rain.meow</a>
-      <button class="nav-menu-close" id="navMenuClose" aria-label="关闭菜单">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="18" y1="6" x2="6" y2="18"/>
-          <line x1="6" y1="6" x2="18" y2="18"/>
-        </svg>
-      </button>
-    </header>
-    <div class="nav-menu-body">
-      <ul class="nav-menu-links">
-        <li><a href="projects.html"><span class="label">项目</span><span class="arrow">&rarr;</span></a></li>
-        <li><a href="posts.html"><span class="label">动态</span><span class="arrow">&rarr;</span></a></li>
-        <li><a href="photos.html" aria-current="page"><span class="label">相册</span><span class="arrow">&rarr;</span></a></li>
-        <li><a href="about.html"><span class="label">关于</span><span class="arrow">&rarr;</span></a></li>
+  <nav class="nav-menu" id="navMenu" aria-label="站内目录" aria-hidden="true">
+    <div class="menu-card menu-card-links">
+      <ul class="menu-links">
+        <li><a href="../index.html">
+          <span class="menu-link-text">主页</span>
+          <span class="menu-link-mark" aria-hidden="true"><span class="menu-link-dot"></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </a></li>
+        <li><a href="projects.html">
+          <span class="menu-link-text">项目</span>
+          <span class="menu-link-mark" aria-hidden="true"><span class="menu-link-dot"></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </a></li>
+        <li><a href="posts.html">
+          <span class="menu-link-text">动态</span>
+          <span class="menu-link-mark" aria-hidden="true"><span class="menu-link-dot"></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </a></li>
+        <li><a href="photos.html" aria-current="page">
+          <span class="menu-link-text">照片</span>
+          <span class="menu-link-mark" aria-hidden="true"><span class="menu-link-dot"></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </a></li>
+        <li><a href="about.html">
+          <span class="menu-link-text">关于</span>
+          <span class="menu-link-mark" aria-hidden="true"><span class="menu-link-dot"></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </a></li>
       </ul>
     </div>
-    <footer class="nav-menu-footer">
-      <button class="nav-menu-action" id="themeToggle" aria-label="切换主题">
-        <span class="nav-menu-action-hit">
-          <svg class="icon-moon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
-          <svg class="icon-sun" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-          <span id="themeLabelMobile">Dark</span>
+    <div class="menu-card menu-card-tools">
+      <button class="menu-tool" id="themeToggle" type="button" aria-label="切换主题">
+        <span class="menu-tool-icon" aria-hidden="true">
+          <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+          <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
         </span>
+        <span class="menu-tool-label" id="themeLabelMobile">Dark</span>
       </button>
-      <a class="nav-menu-action" id="langToggleMobile" href="coming-soon.html" aria-label="语言（建设中）">
-        <span class="nav-menu-action-hit">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
-          <span>EN</span>
-        </span>
-      </a>
-    </footer>
+    </div>
   </nav>
 
   <main class="about-main">
-    <!-- === 照片页：标题区（2026-09-21 主人"在相册页里设计一个标题和描述，参考「关于」「项目」
-         「动态」页面"）===
-         与前三个页面的标题区同款：about-hero + about-title（末二字 .hl 走 accent）
-         + about-hero-desc 一句口语描述 ——
-           关于「本猫来啦」/ 项目「猫窝工坊」/ 动态「雨落笔记」/ 照片「旧时留影」。
-         第一轮候选（地点系）：猫爪打卡 / 猫眼存档 / 相簿在此 / 猫眼留影 / 雨落成册，主人当时挑中 走走拍拍。
-         2026-09-21 晚主人"我喜欢这个主题"，标题改走时间系：「旧时留影」（本轮候选 翻旧照片 / 猫的回忆 / 旧照成册 / 当时留影 / 回看当时），
-         末二字「留影」走 accent，与前两页同款。
-         描述三轮才定（2026-09-21 晚，主人逐次否）——
-           ① 当时走到哪儿拍到哪儿，现在都在这儿 → 主人"我不喜欢这个描述"。
-              注：它收尾的「现在都在这儿」撞了项目页描述「都堆在这儿」，是读着不对味的原因之一。
-           ② 拍糊了也没删，都是当时的样子（自嘲款，候选另有 反差款 / 归类款 / 直给款，四款手机均一行）→ 仍不是主人要的。
-           ③ 定稿「之前的回忆都记在这里」—— 主人"可以有回忆，为什么不可以有回忆？"，
-              即本页描述不必回避「回忆」二字：这词本身不脏，脏的是整句抒情；主人这句后半段是干的，正好压住。
-         教训一：内页描述别为「躲陈词」把主人想说的词换掉 —— 要否的是调子，不是词。
-         教训二（2026-09-21 21:31 主人"不要使用'儿'"）：站内文案一律不写儿化音，这儿/哪儿/一会儿都算。
-         本条与本页 meta description 已改「这里」；项目页描述「都堆在这儿。」同时命中儿化音，一并处理。 -->
-    <!-- === 标题区（2026-09-25 改成参考站 taozhiyy.top/gallery 的构图）===
-         主人「页面标题参考这个设计 https://taozhiyy.top/gallery」+ 同日「照抄参考的两行」。
-         那两行 = 小标 `Unified Gallery`（mono / 字距 0.45em / 小标蓝）
-                  + 巨字下面第二行展示蓝的 `Gallery`。
-         构图也是它的：两栏底对齐 —— 巨字在左、那段话在右。
 
-         ⚠️ 三条本地化决定：
-           ① `--cjk-n:4` / `--latin-w:4.3910`：`旧时留影` 4 个汉字（各 1em）、`GALLERY` 4.54em。
-              拉丁那行的字号由这两个数反推（见 style.css 的 .wall-hero-copy 那条），
-              让两块**块宽相等** —— 参考站实测 552 / 635，这是它最关键的一条机关。
-           ② `.hl`（后两字跳 accent 蓝）**拿掉了**：现在这一页的彩色层是那行展示蓝，
-              参考站也是「汉字整条墨色 + 拉丁整条上色」。留两个蓝会互相抢。
-              其余三页（about / projects / posts）没有拉丁行，`.hl` 保持原样。
-           ③ **不抄它的返回胶囊**（圆角 + 描边 + 毛玻璃）：站内三个导航控件的规格是
-              「无框 + 下划线」，那是有来历的规矩，不能被这一页破掉。 -->
     <header class="about-hero wall-hero" style="--cjk-n:4;--latin-w:4.3910">
       <p class="hero-kicker">UNIFIED GALLERY</p>
       <div class="wall-hero-grid">
@@ -288,35 +186,8 @@
       </div>
     </header>
 
-    <!-- === 相簿墙（2026-09-21 主人"设计相册，相册加入图片，你可以参考 dreamcenter.top/album"）===
-         结构借参考站（封面网格 + 张数角标 + 点开进单册；参考站顶上那条数据条本站 2026-09-27
-         已按主人要求删掉），配色字体一律走站内
-         token —— 封面不套白卡、不加重投影，网格靠图片本身撑起来。
-
-         内容由 tools/photos-data.py 从 manifest.json 生成后**直接写进下面的 HTML**
-         （2026-09-25 方案 B 静态化之前是 assets/js/photos.js 运行时渲染）：本数、张数、
-         地名、封面都不手写，免得换了照片忘了改文案。封面是人工从每个相簿的候选里挑的
-         （挑选记录见 photos-data.py 的 COVER_RANK）。
-
-         图片走 WebP 衍生档，原图（HEIC/JPG，约 579 MB）留在本地不进仓库：
-             assets/photos/<slug>/<YYYYMMDD-HHMMSS>.webp         长边 1440，灯箱用
-             assets/photos/_thumbs/<slug>/<YYYYMMDD-HHMMSS>.webp 长边 900，墙与宫格用
-         重新生成：python3 tools/photos-derive.py -->
     <section class="about-bento" id="photos-intro" aria-label="相簿">
-      <!-- 相簿墙（2026-09-25 方案 B 静态化）——
-           19 张封面磁贴由 tools/photos-data.py 在生成时写进这一对标记之间。
-           起因见 pages/album.html 顶部那段说明：JS 注入的内容进不了跨文档过渡的新页快照，
-           于是进出相簿页会整页洗白。现在首绘就带内容，封面也从解析期开始下。
-           ⚠️ 生成器只换两枚标记**之间**的内容，标记本身留着 ⇒ 可以反复重跑。
-           ⚠️ 磁贴是纯 CSS grid（.album-wall 的 auto-fill），没有 JS 算的几何 ——
-              所以这一页不需要内联布局引擎，只要 plate.js 管图片交接。
-           🗑️ 原来这一块上面还有一条「顶部数据条」（19 / 268 / 5 那三组数字），
-              2026-09-27 主人要求**整体删除**。连同它那对 RM 的 stats 标记、style.css 里的
-              .album-stat 四条规则、tools/photos-data.py 的 frag_stats()、tools/stamp.mjs 的
-              数据条检查一起撤掉了 —— 页面上不再有那条，也别把任何一件加回来。
-              背景：2026-09-26 主人说过它"没有设计感"，我改过四版他说"都不如现状好看"，
-              事后取证发现那一段的锅在背景飘带（canvas-ribbons）身上、不在数据条本身；
-              这次是他主动要删。 -->
+
       <div class="album-wall" id="albumWall"><!--RM-BEGIN wall-->
         <a class="album-tile" href="albums/shek-kip-mei.html"><div class="album-tile-cover" data-stack><div class="album-card" data-depth="2" style="--j:-0.03deg;--jx:-0.97px;--jy:-0.03px"><img data-src="https://pub-4a7ebf0d83dc43fe81c6d3a51b017cfc.r2.dev/photos/_thumbs/shek-kip-mei/20240113-143444.webp?v=1" alt="" width="900" height="675" loading="lazy" decoding="async"></div><div class="album-card" data-depth="1" style="--j:-0.33deg;--jx:-0.33px;--jy:1.15px"><img data-src="https://pub-4a7ebf0d83dc43fe81c6d3a51b017cfc.r2.dev/photos/_thumbs/shek-kip-mei/20240130-120355.webp?v=1" alt="" width="900" height="675" loading="lazy" decoding="async"></div><div class="album-card" data-depth="0" style="--j:0.0deg;--jx:-0.29px;--jy:0.45px"><img src="https://pub-4a7ebf0d83dc43fe81c6d3a51b017cfc.r2.dev/photos/_thumbs/shek-kip-mei/20240118-125701.webp?v=1" alt="石硖尾・深水埗　公屋、旧街、茶餐厅，一条街走到底" width="900" height="675" loading="eager" fetchpriority="high" decoding="async"><span class="album-tile-count">52 张</span></div></div><h3 class="album-tile-name">石硖尾・深水埗</h3><p class="album-tile-note">公屋、旧街、茶餐厅，一条街走到底</p></a>
         <a class="album-tile" href="albums/yaumatei-mongkok.html"><div class="album-tile-cover" data-stack><div class="album-card" data-depth="2" style="--j:0.71deg;--jx:0.1px;--jy:-1.17px"><img data-src="https://pub-4a7ebf0d83dc43fe81c6d3a51b017cfc.r2.dev/photos/_thumbs/yaumatei-mongkok/20260703-134507.webp?v=1" alt="" width="900" height="675" loading="lazy" decoding="async"></div><div class="album-card" data-depth="1" style="--j:-0.03deg;--jx:-1.03px;--jy:0.56px"><img data-src="https://pub-4a7ebf0d83dc43fe81c6d3a51b017cfc.r2.dev/photos/_thumbs/yaumatei-mongkok/20240928-110048.webp?v=1" alt="" width="900" height="675" loading="lazy" decoding="async"></div><div class="album-card" data-depth="0" style="--j:-0.15deg;--jx:0.92px;--jy:-0.31px"><img src="https://pub-4a7ebf0d83dc43fe81c6d3a51b017cfc.r2.dev/photos/_thumbs/yaumatei-mongkok/20240130-174604.webp?v=1" alt="油麻地・旺角　招牌比人多，抬头全是霓虹" width="900" height="675" loading="eager" fetchpriority="high" decoding="async"><span class="album-tile-count">15 张</span></div></div><h3 class="album-tile-name">油麻地・旺角</h3><p class="album-tile-note">招牌比人多，抬头全是霓虹</p></a>
@@ -341,47 +212,12 @@
     </section>
   </main>
 
-  <!-- 图片「底板 → 照片」的交接：**内联**（解析期、零网络），原因见文件开头那段。
-       生成器逐字节抄进来；改 assets/js/plate.js 必须重跑 tools/photos-data.py。
-       ⚠️ 内联 = 代码在页面里，**不等于跑过**：紧跟其后的那行调用才是真正接上
-          load / error 的一步（少了它，淡入要等 defer 的 photos.js，缓存命中的图
-          早就画完了）。stamp.mjs 的 BOOT 检查会比对那一行。 -->
   <!--RM-BEGIN inline:assets/js/plate.js--><script>
-/* ===========================================================================
-   图片「底板 → 照片」的交接（2026-09-25，方案 B 静态化时从 photos.js 抽出来）
-
-   2026-09-21 主人「优化图片没加载出来时空图片底板的设计」：
-   图没到时格子显示的是底板（--plate-*，见 style.css 的 :root），图一到就 0.4s 淡入
-   （--img-fade），不是从底板硬切成照片。
-   2026-09-23 主人「没加载出来的照片的底片设计有点不好看」：失败的照片不再走浏览器那套
-   破图图标 + alt，改成底板 + 正中一枚细线图形（规则与色值在 style.css 的「破图兜底」段）。
-
-   为什么单独一个文件、而且要**内联**进页面：
-     方案 B 把照片直接铺进 HTML ⇒ 图片从**解析期**就开始下，比 defer 的 photos.js
-     （DCL 之后）早得多。交接若还等 photos.js，缓存命中的图会在脚本跑到之前就画完 ——
-     用户看到的是"啪"地弹出来，淡入等于没了。所以要跟布局引擎（album-strip.js）一样，
-     在解析期就把 load / error 接上。
-     ⚠️ 单一真相源：tools/photos-data.py 生成页面时把这个文件逐字节抄进
-       photos.html 与 19 个单册页（`<!--RM-BEGIN inline:...-->` 那段）。改这里必须重跑
-       生成器；stamp.mjs 的 INLINE 检查会比对内联副本与源文件是否逐字节相同。
-
-   ⚠️ 三路兜底，缺一路就会偶发"永远一块空底板"：
-       · complete 已为真 → 立刻点亮（缓存命中时 load 可能在本函数跑之前就烧过了）
-       · load   → 点亮
-       · error  → 走破图那条路（2026-09-23 起不再当成功处理）
-   ⚠️ 初始的"透明"必须由这里加 .is-pending —— CSS 里默认透明的话，脚本一挂
-     全站照片就都不出现；而现在脚本挂了顶多是硬切，照片照旧。（progressive enhancement）
-   ⚠️ 同一个 src 只淡一次：resize 重排会重新扫一遍容器，重挂 .is-pending
-     会让已经看过的照片集体闪一遍。
-   ⚠️ .is-broken 要 **img 与容器各挂一次**：底板上那枚图形是容器的 ::after
-     （img 是替换元素，挂不上伪元素）。
-   =========================================================================== */
 (function () {
   'use strict';
 
   var BROKEN_RETRY_MS = 1200;
-  /* 连续失败到这么多张就不再逐张重试 —— 断网或整桶挂掉时，每张各发一次重试
-     等于把失败请求翻倍，而结果一张也不会变；有一张成功就清零重新开始。 */
+
   var BROKEN_OUTAGE_AT = 3;
   var failStreak = 0;
   var fadedOnce = Object.create(null);
@@ -390,10 +226,7 @@
     img.classList[on ? 'add' : 'remove']('is-broken');
     var box = img.parentNode;
     if (box && box.classList) box.classList[on ? 'add' : 'remove']('is-broken');
-    /* 堆叠封面（2026-09-27，style.css「封面照片堆叠」段）：img 的父节点就是那张卡
-       （.album-card），而手机上它是 `display: contents` ⇒ 没有盒子、伪元素画不出来。
-       这时候把类改挂到舞台上 —— **两个宿主有且只有一个画得出那枚图形**，所以这里按
-       "当前有没有盒子"同步，而不是两边都挂（都挂的话桌面档会出现两枚叠在一起、颜色变深）。 */
+
     var stage = img.closest ? img.closest('.album-tile-cover') : null;
     if (stage && stage.classList) {
       var noBox = !box || (window.getComputedStyle && getComputedStyle(box).display === 'contents');
@@ -417,18 +250,15 @@
       if (!img.dataset.retried && failStreak < BROKEN_OUTAGE_AT) {
         img.dataset.retried = '1';
         setTimeout(function () {
-          /* ⚠️ 只往后加一个查询参数，别动 ?v= —— 那个管的是盖版本，重试要的恰恰是
-             **绕过**缓存里那次失败的记录。 */
+
           img.src = img.src + (img.src.indexOf('?') < 0 ? '?' : '&') + 'r=' + Date.now();
         }, BROKEN_RETRY_MS);
-        return;                        /* 仍压在 .is-pending 上：底板照旧，不闪 */
+        return;
       }
       img.classList.remove('is-pending');
       brokenMark(img, true);
     };
-    /* complete 已为真时 load/error 可能早在本函数之前就烧过了。⚠️ 光看 complete 不够：
-       缓存里存的是一次失败时 complete 也为真 —— 要靠 naturalWidth 才分得清成败；
-       而"压根没设 src"的图（complete 为真、naturalWidth 也是 0）不算破图，仍然点亮。 */
+
     if (img.complete) {
       if (img.getAttribute('src') && !img.naturalWidth) failed(); else done();
       return;
@@ -437,12 +267,6 @@
     img.addEventListener('error', failed);
   }
 
-  /* 扫一遍容器里还没交接过的照片。三个消费点（相簿封面 / 单册照片墙 / 动态页照片格）
-     共用 style.css 里那一段破图规则；这里只管把类挂上。
-     ⚠️ 没写 src 的（墙上那叠里"还没取图"的两张，挂在 data-src 上）**跳过**：
-        它们本来就不该参与"底板→照片"这次交接，而 fadeIn 会把它们当"成功"记一笔
-        （fadeIn 里的 failStreak 会清零）—— 那会让整段断网时的重试节奏整体错位
-        （2026-09-27 实测：断网时该亮破图图形的那几格被多推后 2 格）。 */
   function hydrate(root) {
     var imgs = (root || document).querySelectorAll('.album-tile-cover img, .album-shot img');
     for (var i = 0; i < imgs.length; i++) {
@@ -455,48 +279,24 @@
 })();
 </script><!--RM-END inline:assets/js/plate.js-->
   <script>
-    /* 定义完立刻调用 —— 「内联」只等于"代码在页面里"，不等于"跑过"。
-       少了这一行，整墙的淡入与破图兜底都停在纸面上（要等 defer 的 photos.js）。 */
+
     RMPlate.hydrate(document);
   </script>
 
-  <!-- nav 已解析完，立即设好主题文字 label（与首页同款，同步执行防闪） -->
   <script>
     var dark = document.documentElement.classList.contains('theme-dark');
     var label = dark ? 'Light' : 'Dark';
-    var d = document.getElementById('themeLabelDesktop');
     var m = document.getElementById('themeLabelMobile');
-    d && (d.textContent = label);
     m && (m.textContent = label);
   </script>
 
-  <!-- 全屏动态背景（2026-08-20 主人"关于页背景也用主页的"）：canvas-nest 粒子 + ribbons 飘带，
-       与 index.html 同款配置；script.js 主题切换会经 window.RainNest/RainRibbons.setColor 联动 -->
-  <script id="canvas_nest" defer="defer" opacity="0.6" zIndex="-1" count="99" mobile="true" src="../assets/js/canvas-nest.js?v=b43ad40710"></script>
-  <script id="fluttering_ribbon" defer="defer" src="../assets/js/canvas-ribbons.js?v=7ab9498a51"></script>
+  <script src="../assets/js/photos.min.js?v=fd522751d5" defer></script>
 
-  <!-- 相簿增强层：墙的位置记忆（点进某一册 / 点「← 全部相簿」回来要落回原位）。
-       内容与图片交接都不在这里 —— 内容在 HTML 里，交接由上面内联的 plate.js 在解析期做完；
-       photos-data.js 也从这一页撤掉了（23KB 白等一趟，DOM 自己带着要用的东西）。 -->
-  <script src="../assets/js/photos.js?v=c8990d046f" defer></script>
-
-  <script src="../assets/js/loader.js?v=e21ce9cd02" defer></script>
-  <script src="../assets/js/script.js?v=81054daa4f" defer></script>
-  <!-- Skills logo loop 双向引擎（第十批）：rAF 平滑 + hover 减速 + 动态复制份数 -->
-  <!-- ⚠️ 为什么这段「兜底」住在 body 末尾（2026-09-25）：它是解析路径上**第一个
-       排在样式表之后的内联脚本**，而内联经典脚本会等所有 pending 样式表加载完
-       才执行 ⇒ 解析器卡在这里，body 一个字都还没解析。跨文档过渡的新页快照拍在
-       pagereveal（= 样式表就绪那一刻的首次绘制）⇒ 快照里是一张只有 head 的空壳，
-       整页被洗白。实测（限速 100ms/500KB/s，直接进册页）：
-         段在哪 → t600/t1500/pagereveal 三处都 hero=-1、docH=900（body 没解析）
-         挪到末尾 → 三处都是 hero=5 shots=6（body 早已解析完）
-       它注册的是 load 监听，放哪儿都赶得上，本来就没有"必须靠前"的理由。
-       取证：~/.workbuddy/scratch/album-static-b-2026-09-25/probe-direct.js -->
+  <script src="../assets/js/loader.min.js?v=91d74e3aee" defer></script>
+  <script src="../assets/js/script.min.js?v=d9b6d0d7bc" defer></script>
 
   <script>
-    /* 第一百四十五批兜底：loader.js 未加载/异常时（defer 脚本被屏蔽、CDN 404 等），
-       load+2s 后强制解除加载页 —— 页面绝不因加载页而不可见。
-       正常路径 loader.js 已先完成，此段检查 .page-ready 幂等跳过。 */
+
     window.addEventListener('load', function () {
       setTimeout(function () {
         var loader = document.getElementById('pageLoader');

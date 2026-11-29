@@ -1,23 +1,3 @@
-/* 全屏加载页（第一百四十七批 2026-08-22 主人"不喜欢品牌猫 favicon 的加载页，参考
-   https://github.com/bistutzyy/taozhiyy"）
-   结构：#pageLoader 固定全屏盖在最上层（z-index 高于 nav/抽屉/进度条），
-   背景用 paper token（深色主题自动跟随）。
-   视觉：taozhiyy 同款 three-body loader —— 三个圆点沿轨道错相摆动 + 整体匀速旋转，
-   纯 CSS 动态图形（transform 驱动零重排），无文字、无进度条、无品牌图标。
-   配色用本站 accent 蓝（taozhiyy 原版 --uib-color 紫 #5d3fd3，此处跟随主题）。
-   逻辑：assets/js/loader.js —— 基于【时间 / 场景 / 用户感知】的决策系统（非简单是/否开关）：
-   - bfcache 恢复（pageshow persisted）→ 立即移除加载页（内容已在内存，绝不闪现）
-   - 秒开（就绪耗时 < 350ms）且加载页还没被放出来 → 直接移除（用户没见过它，本就不需要淡出）
-   - 放出来过的加载页 → 一律淡出（0.45s），绝不硬移除（否则闪掉一帧满屏浅色）
-   - 首访 → 最短展示 ~900ms（动态图形停留让用户感知过渡）；回访 → ~450ms
-   - 慢网（effectiveType 2g/slow-2g）→ 最短展示与兜底上限放宽
-   - 兜底上限：资源卡死也绝不锁页面（快网 6s / 慢网 12s）
-   就绪同时给 <html> 加 .page-ready 并派发 pageReady 事件，
-   script.js 的 hero 入场 / 打字机 / about 标题弹出都靠它才播（见 .page-ready 门控）。
-   注意：不写 prefers-reduced-motion 降级 —— 与全站约定一致（主人系统开减弱动态，
-   写了动画会被静默关掉）。
-   本文件独立于 style.css：coming-soon.html 不引 style.css，但三个页面都引本文件。 */
-
 #pageLoader {
   position: fixed;
   inset: 0;
@@ -29,34 +9,18 @@
   overflow: hidden;
   transition: opacity 0.45s ease, visibility 0.45s ease;
 }
-/* 加载页默认**不可见**，由 loader.js 决定要不要放它出来（2026-09-15）——
-   判据是"到 REVEAL_AFTER_MS（150ms）还没就绪"，不是"第一帧无脑放"：
-   快网冷加载实测 0 帧出现（内容 30ms 就好了），慢网（2Mbps 限速）才露脸 ~1.1s。
-   为什么：原来它一进 DOM 就可见，于是"秒开（就绪 < 350ms）"与"站内导航"两条快路径
-   只能"先画出来、再硬移除"—— 移除的那一帧就是满屏浅色闪掉（线上每页都实测到：
-   画了 1 帧，65~109ms 显示、同一毫秒消失）。改成默认透明后，快路径能在它被画出来
-   之前就摘掉，用户从头到尾没见过它。
-   ⚠️ 不要为了"少一层样式"把它删掉：`.is-shown` 是 loader.js 唯一的表现开关，
-   删了就等于加载页又变回"一进 DOM 就可见"。 */
+
 #pageLoader:not(.is-shown) { opacity: 0; }
 #pageLoader.is-done {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
 }
-/* 加载期间锁滚动：页面内容被加载页盖住，滚动条/手势滚动留在背后无意义，
-   避免用户"滚了但页面没动"的错位感；就绪后移除（loader.js） */
+
 html.page-loading { overflow: hidden; }
 
-/* 站内导航不播加载页（2026-09-13）。<head> 内联脚本按会话标记 rm-visited 给 <html> 加
-   .nav-instant —— 本文件是阻塞渲染的，所以 .nav-instant 与这条规则同时生效，
-   加载页连第一帧都画不出来（不是"画了再赶紧淡出"）。 */
 html.nav-instant #pageLoader { display: none; }
 
-/* three-body loader（taozhiyy 同款，三体轨道动画）
-   结构：外层容器整体匀速旋转（orbit），三个 .page-loader-dot 各占 30% 宽、
-   沿 60°/-60°/正下三个锚点伸出，dot 内 ::after 圆点错相上下摆动（wobble-1/2）——
-   合成"三体相互绕转"的轨道感。纯 transform + opacity，零重排。 */
 .page-loader-three {
   --uib-size: 38px;
   --uib-speed: 0.8s;
@@ -65,7 +29,7 @@ html.nav-instant #pageLoader { display: none; }
   display: inline-block;
   height: var(--uib-size);
   width: var(--uib-size);
-  /* 整体旋转（无限）+ 入场淡入（一次）双动画 */
+
   animation:
     loader-orbit calc(var(--uib-speed) * 2.5) linear infinite,
     loader-three-in 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -122,12 +86,12 @@ html.nav-instant #pageLoader { display: none; }
   left: 0;
   animation: loader-wobble-2 var(--uib-speed) infinite ease-in-out;
 }
-/* 外层整体旋转：三体轨道感（taozhiyy 原版 spin78236，语义化重命名） */
+
 @keyframes loader-orbit {
   0%   { transform: rotate(0deg); }
   100% { transform: rotate(360deg); }
 }
-/* 上下两点的错相摆动：上点先缩、下点先升，合成"相互绕转" */
+
 @keyframes loader-wobble-1 {
   0%, 100% { transform: translateY(0%) scale(1); opacity: 1; }
   50%      { transform: translateY(-66%) scale(0.65); opacity: 0.8; }

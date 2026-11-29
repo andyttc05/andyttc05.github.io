@@ -96,8 +96,12 @@ CDN_V = "?v=1"
 
 # 墙上头 4 张封面不等懒加载（否则一进页面滚下来一片灰）
 WALL_EAGER = 4
-# 单册页照片墙头 12 张不等懒加载（对齐 rows2layout 的行高，视口内通常两三行）
-STRIP_EAGER = 12
+# 单册页照片墙头 6 张不等懒加载（原来 12）。
+# 2026-10-17 性能轮：12 张 = 视口内两三行，但每张缩略图 ~110KB ⇒ 光 eager 就 1.3MB，
+# 把 window load 推到 6s 开外（幕布 + LCP 一起被拖住）。实测手机首屏只看得到 8 格左右，
+# 而**在视口内的 lazy 图浏览器照样立刻去取**（只是优先级低一档），所以前 6 张
+# 保 eager + fetchpriority，其余交给原生 lazy —— 首屏不留灰格，load 早到 ~0.6s。
+STRIP_EAGER = 6
 
 
 def esc(s):
@@ -499,12 +503,26 @@ def frag_wall(albums):
 def build_album_pages(albums):
     with open(SHELL, encoding="utf-8") as fh:
         shell = fh.read()
+    slugs = json.dumps([album["slug"] for album in albums], separators=(",", ":"))
+    router = f"""
+<script>
+  (function () {{
+    var slug = new URLSearchParams(location.search).get('slug');
+    var albums = {slugs};
+    location.replace((albums.includes(slug) ? 'albums/' + slug + '.html' : 'photos.html') + location.hash);
+  }})();
+</script>
+"""
+    shell = set_region(shell, "router", router)
+    with open(SHELL, "w", encoding="utf-8") as fh:
+        fh.write(shell)
     written = []
     for i, a in enumerate(albums):
         src = shift_depth(shell)
         src = set_region(src, "router", "")          # 静态页不需要老网址路由器
         src = set_region(src, "headmeta",
-                         f'\n<meta name="description" content="{esc(a["zh"])}：{esc(a["note"])}　'
+                         f'\n<link rel="canonical" href="https://andyttc05.github.io/pages/albums/{a["slug"]}.html">\n'
+                         f'<meta name="description" content="{esc(a["zh"])}：{esc(a["note"])}　'
                          f'{a["count"]} 张照片">\n')
         src = set_region(src, "title", f'\n<title>{esc(a["zh"])} — rain.meow</title>\n')
         src = set_hero_metrics(src, len(a["zh"]), latin_width(a["en"]))

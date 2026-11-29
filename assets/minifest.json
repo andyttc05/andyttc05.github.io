@@ -1,0 +1,65 @@
+{
+  "note": "由 tools/minify.mjs 生成；别手改。",
+  "entries": {
+    "assets/css/style.css": {
+      "out": "assets/css/style.min.css",
+      "srcHash": "47059b199472ef60",
+      "outHash": "21197c2ae7f776d8"
+    },
+    "assets/css/fonts.css": {
+      "out": "assets/css/fonts.min.css",
+      "srcHash": "af1ee24894213541",
+      "outHash": "df3fe59c4c8f9579"
+    },
+    "assets/css/loader.css": {
+      "out": "assets/css/loader.min.css",
+      "srcHash": "d58bb75a8ec4d59a",
+      "outHash": "41f1452c9287f267"
+    },
+    "assets/css/lightbox.css": {
+      "out": "assets/css/lightbox.min.css",
+      "srcHash": "ef000bf3c6cd2950",
+      "outHash": "a53389974cdc2e5d"
+    },
+    "assets/css/home-fluid.css": {
+      "out": "assets/css/home-fluid.min.css",
+      "srcHash": "dec0777428978b7c",
+      "outHash": "85b8baaf7a47d764"
+    },
+    "assets/js/script.js": {
+      "out": "assets/js/script.min.js",
+      "srcHash": "77940acc0c8a2719",
+      "outHash": "d9b6d0d7bc0a1e8a"
+    },
+    "assets/js/loader.js": {
+      "out": "assets/js/loader.min.js",
+      "srcHash": "e21ce9cd021c23fa",
+      "outHash": "91d74e3aee086938"
+    },
+    "assets/js/home-fluid.js": {
+      "out": "assets/js/home-fluid.min.js",
+      "srcHash": "4b69224e33f13c5e",
+      "outHash": "e1c6f06086f229d0"
+    },
+    "assets/js/lightbox.js": {
+      "out": "assets/js/lightbox.min.js",
+      "srcHash": "a6a7ed642c7014bb",
+      "outHash": "c463122c8d1a86e4"
+    },
+    "assets/js/photos.js": {
+      "out": "assets/js/photos.min.js",
+      "srcHash": "c8990d046fea74da",
+      "outHash": "fd522751d5804444"
+    },
+    "assets/js/projects-carousel.js": {
+      "out": "assets/js/projects-carousel.min.js",
+      "srcHash": "7d54a5c4b1a5a2cb",
+      "outHash": "47e84b678f8f27e4"
+    },
+    "assets/js/about-loop.js": {
+      "out": "assets/js/about-loop.min.js",
+      "srcHash": "cddd8bfde2a72094",
+      "outHash": "eebcce5c03d9bbf0"
+    }
+  }
+}

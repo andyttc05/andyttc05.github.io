@@ -1,0 +1,17 @@
+{
+  "name": "rain-meow-site",
+  "private": true,
+  "version": "1.0.0",
+  "description": "andyttc05.github.io / rain.meow —— 纯静态手写站。这里只放「资源压缩」这一件构建事，页面本身仍是手写 HTML。",
+  "type": "module",
+  "scripts": {
+    "build": "node tools/minify.mjs && node tools/stamp.mjs --write",
+    "check": "node tools/minify.mjs --check && node tools/stamp.mjs",
+    "audit:geo": "node tools/geo-audit.mjs",
+    "serve": "node tools/serve.mjs"
+  },
+  "devDependencies": {
+    "lightningcss": "^1.30.1",
+    "terser": "^5.44.0"
+  }
+}

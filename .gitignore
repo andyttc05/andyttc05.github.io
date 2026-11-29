@@ -52,3 +52,15 @@ assets/photos/_review/
 
 # 外观/暗色的 A/B 对照截图（脚本生成，不入库；产物存 ~/.workbuddy/scratch/）
 /ap-*.png
+
+# 构建依赖（只用于 tools/minify.mjs 压缩资源）
+node_modules/
+
+# Local experiments, credentials and package-manager logs
+/__*.html
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+npm-debug.log*

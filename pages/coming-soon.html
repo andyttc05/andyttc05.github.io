@@ -1,19 +1,17 @@
 <!DOCTYPE html>
 <html lang="zh-CN" data-scroll="native">
-<!-- 滚动触感（2026-09-21）：本页不引 script.js（自包含 splash），本来就是原生滚动。
-     写 data-scroll="native" 只是让七页的 <html> 保持一致，免得以后有人问"这页为什么不一样"。 -->
+
 <head>
 <meta charset="UTF-8">
 <meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>建设中 — rain.meow</title>
-<!-- 防白闪底色（2026-09-15）：与其余四页统一 —— 外部 CSS 到达前 <html> 已是 paper 色。
-     本页没有深色主题，所以只写 light 一条（其余四页还有 html.theme-dark 那条）。 -->
+
 <style>
   html { background: #eef3fb; color-scheme: light; }
 </style>
 <style id="early-vt">
-/* early-vt: 跨文档过渡的动画定义提前到 head（改这 7 行要连 style.css 一起看）*/
+
 @view-transition { navigation: auto; }
 ::view-transition-group(root) { background: var(--color-canvas, #eef3fb); }
 ::view-transition-old(root) { animation: nav-vt-out 450ms ease both; }
@@ -25,27 +23,17 @@
 <link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/fonts/ibm-plex-serif-400-normal.latin.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/fonts/ibm-plex-serif-700-italic.latin.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/fonts/ibm-plex-mono-400-normal.latin.woff2">
-<!-- 本地自托管字体（第一百四十八批 2026-08-22 主人"字体一并接入"）：
-     替换 Google Fonts CDN —— woff2 本地化，latin/latin-ext 子集分段加载，
-     中文走系统字体回退（与原行为一致）；@font-face 声明见 ../assets/css/fonts.css -->
-<link rel="stylesheet" href="../assets/css/fonts.css?v=1aa8a077dd">
+
+<link rel="stylesheet" href="../assets/css/fonts.min.css?v=df3fe59c4c">
 <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg">
-<!-- 全屏加载页样式（第一百四十六批 2026-08-22 主人"加载界面简洁一点"）：
-     独立于 style.css（本页不引 style.css 也要用），三个页面共用 -->
-<!-- 导航观感三件套（2026-09-13 主人"参考 tblog.mmzhiku.xyz，优化加载体验与闪烁"）
-     ② 站内导航判据：从站内某页点进来（referrer 同源，或用会话标记 rm-visited
-        兜底）时给 <html> 加 .nav-instant，
-        全屏加载页连第一帧都不画（display:none 见 ../assets/css/loader.css），
-        加载页只留给会话的第一次进入做品牌落地；
-     ③ speculationrules：悬停站内链接即预取下一页，点击时文档已在 HTTP 缓存里。
-     （本页无深色主题，① 的防白闪底色只写 light 一条，见 <title> 之后那段。三者都是渐进增强。） -->
+<link rel="manifest" href="../manifest.json">
+<link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
+
 <script>
   (function () {
     var de = document.documentElement;
     var internal = false;
-    /* ① 主判据 referrer 同源 = 从站内某页点进来。不依赖任何存储、同步可读 ——
-       实测 sessionStorage 在本页 head 里偶发取不到（12 次里 2 次抛错），
-       所以存储只当兜底，不当主判据。 */
+
     try {
       if (document.referrer) {
         var a = document.createElement('a');
@@ -53,59 +41,28 @@
         internal = a.origin === location.origin;
       }
     } catch (e) {}
-    /* ② 本次会话已经看过至少一页：referrer 被策略剥掉（外部 no-referrer 等）时兜底 */
+
     try {
       if (sessionStorage.getItem('rm-visited') === '1') internal = true;
       else if (!document.prerendering) sessionStorage.setItem('rm-visited', '1');
     } catch (e) {}
-    /* ②b 存储兜底（2026-09-27）：上面 ② 在 Safari 会整段失效（sessionStorage 在本页 head 里
-       偶发抛错，本仓实测 12 次里 2 次），而 ① 对"地址栏重新回车 / 无 referrer 的自站再进"
-       也拿不到 —— 两条一起失效时，站内的一跳会被判成"外来首次访问"：加载页上来、入场重播
-       （主人「刷新时任何情况都强制有个白色底的加载动画 / 还在闪」）。
-       会话 Cookie 不跟着抛，且 Safari 封的是第三方 Cookie、第一方照常读写。
-       不设 Max-Age ⇒ 会话级，语义与 ② 一致（加载页只留给"会话的第一次进入"做品牌落地）。
-       ⚠️ 它比 sessionStorage 宽一档（同浏览器会话的**新标签页**也算"已看过"）—— 这是刻意的：
-       加载页是"会话的第一次进入"的语汇，不是"每个标签页的第一次"。 */
+
     try {
       if (/(?:^|;\s*)rm-visited=1/.test(document.cookie)) internal = true;
       else if (!document.prerendering) document.cookie = 'rm-visited=1; path=/; SameSite=Lax';
     } catch (e) {}
-    /* ③ 跨文档过渡会「拍快照」的那一跳才需要把入场载体钉在终态（快照得拍到完整页）。
-       刷新**没有**过渡 ⇒ 钉了只会让首屏先画一帧完整页、下一帧又回退到入场初始态重播
-       —— 主人 2026-09-27「主页刷新时闪了一下 / 好奇怪」。所以钉子改由 `.nav-vt` 控制，刷新不给。
-       ⚠️ `.nav-instant` 本身不能省：loader.css 靠它连第一帧都不画加载页。 */
+
     var navType = '';
     try { var ne = performance.getEntriesByType('navigation')[0]; navType = ne ? ne.type : ''; } catch (e) {}
-    /* 刷新一律按"站内"处理，不看 referrer / sessionStorage —— 刷新不可能是"外来首次访问"。
-       严格隐私（referrer 被剥 + sessionStorage 不可用）下原先会判成外来 ⇒ 走冷加载那条路：
-       入场重播（新页首帧是空页）+ 幕布可能上来把入场开头吃掉 ——
-       主人 2026-09-27「还是 safari 有问题 / 主页刷新登场动画会被吞」。 */
+
     if (navType === 'reload') internal = true;
     if (internal) {
       de.classList.add('nav-instant');
       if (navType !== 'reload') de.classList.add('nav-vt');
-      /* 刷新：不重播「到达」那套**家具**入场，巨字则与"到达"共用同一套逐字弹出。
-         第十九轮（2026-09-28）主人：「从其他页切换到主页，动画正常，但在主页 command+R /
-         点击 rain.meow 刷新页面，"时雨时猫"登场动画好奇怪」⇒ 撤掉刷新专用的"巨字原地
-         逐字上浮 10px"，巨字回到 `hero-char-pop`（下面那条宽守卫 + style.css 的 .nav-reload 段）。
-         ⚠️ 刷新**没有**「到达」那 450ms 交叉淡化 ⇒ 首帧就是"标题还没弹出"的一页，随后
-            0.1~0.7s 里逐字长齐 —— 这正是主人点名的"正常"那一套；别再给刷新加遮盖 / 可见
-            起点 / 缩放（style.css 里列了五种退过的写法，改前先读）。
-         ⚠️ 家具（文字 / 立绘 / CTA）另论：自第十八轮起**首帧即终态**，不许 opacity 从 0 起 ——
-            否则就是主人 2026-09-27 说的「页面刷新还是有闪烁」（实测空页 100~170ms + 重建
-            ~600ms：把正在看的完整页切成空页再长回来）。所以这一跳唯一会变的就是标题。
-         ⚠️ 只掐刷新这一条：`.nav-vt`（快照态）与冷加载那条路一个字不动。 */
+
       else de.classList.add('nav-reload');
     }
-    /* ③ 跨文档过渡的「快照已拍」信号 —— **必须挂在 main 的 head 里**，不能留给 loader.js。
-       loader.js 是 `defer`，而 pagereveal 有时比 defer 脚本还早到（2026-09-27 实测新文档
-       +4~23ms 都有），事件先到就永远收不到 ⇒ 只好退回 setTimeout(open, 350) 兜底；那 350ms 里
-       页面停在快照态（入场载体全被压在终态，看着「已经完工」），随后整体回退重播入场
-       —— 观感就是主人说的「切换页面时开场动画会有点卡顿」。实测 HEAD 站内点击 20 跳里
-       5 跳（25%）中招，且目标页越轻越容易中。所以由本块（在样式表之前、全站逐字节相同）
-       先接住，loader.js 的 navGate 优先读 window.__rmNavVT。
-       ⚠️ 值与 `open()` 的判据同源：null = 本次没起过渡（刷新/被跳过）⇒ 立即开闸。
-       ⚠️ 本块受 tools/stamp.mjs 的 SNIPPET 检查（各页必须逐字节一致），改一处就要全站改。 */
+
     window.addEventListener('pagereveal', function (e) {
       window.__rmNavVT = (e && e.viewTransition) || null;
     });
@@ -114,13 +71,10 @@
 <script type="speculationrules">
 {"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}
 </script>
-<link rel="stylesheet" href="../assets/css/loader.css?v=5ce8d862e9">
+<link rel="stylesheet" href="../assets/css/loader.min.css?v=41f1452c92">
 <style>
   :root {
-    /* 这一页不引 style.css，所以把 token 抄了一份（移植规范）——
-       改 style.css 那几枚记得同步这里，两份要逐字节相同。
-       ⚠️ 2026-09-26 同步：新增 --color-canvas #f5f5f7、--color-alt 降到 #ebebed
-          （画布从 #ffffff 变 #f5f5f7 的那一轮，见 style.css 的 :root）。 */
+
     --color-ink: #1d1d1f;
     --color-paper: #ffffff;
     --color-canvas: #eef3fb;
@@ -130,7 +84,7 @@
     --color-muted: #5d6c86;
     --color-alt: #e2eaf6;
   }
-  /* 加载页关键定位（第一百四十五批）：首帧即全屏覆盖（loader.css 的完整视觉就位前兜底） */
+
   #pageLoader {
     position: fixed; inset: 0; z-index: 9999;
     display: grid; place-items: center;
@@ -138,7 +92,7 @@
     color: var(--color-ink, #1b2432);
   }
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  /* 背景色只放 html（画布层），body 透明——否则不透明 body 背景会盖住全屏背景 canvas */
+
   html {
     height: 100%;
     background: var(--color-canvas);
@@ -186,16 +140,7 @@
   .back-link {
     margin-top: 45px;
   }
-  /* 「← 返回主页」：2026-09-27 主人「coming-soon 按钮也是用照片页按钮的设计吧」
-     ⇒ 与 style.css 里那条共享按钮规格**逐项相同**（无框、15px mono、min-height 44、
-     padding-inline 12、字下方一条悬停/按住才扫入的 accent 线；静止墨色、悬停与按住转蓝）。
-     为什么是抄一份而不是引 style.css：本页按设计**自包含**（见 stamp 的 PRESENCE 条目：
-     style.css / script.js 故意不出现在本页），所以连同 token 一起在这一页留一份。
-     ⚠️ 改 style.css 那条规格时**要连这里一起改**，两份要能逐项对上。
-     ⚠️ 原来那套是"常驻 hairline 下划线 + 悬停变色"，与共享规格的"无框 + 扫入线"是两回事，
-        别把 `border-bottom` 加回来（两条线会叠在一起）。
-     ⚠️ `margin-inline: auto` 不能省：父级 .wrapper 是 text-align:center，
-        而这条规格用的是 `display: flex`（不是 inline-flex），flex 盒子不吃 text-align。 */
+
   .back-link a {
     display: flex;
     align-items: center;
@@ -212,7 +157,7 @@
     border: 0;
     border-radius: 0;
     text-decoration-line: none;
-    position: relative;              /* 扫入线的定位参照（绝对值相对 padding 盒） */
+    position: relative;
     transition: color 0.2s ease;
   }
   .back-link a::after {
@@ -236,10 +181,7 @@
     transform: scaleX(1);
     transform-origin: 0 100%;
   }
-  /* 触屏档：与其余页同一套（那边住 script.js + style.css 的「触屏档」，本页自带一份）。
-     触摸端 `:hover` 抬手后粘住、`<a>` 又拿不到 `:active` ⇒ 按下反馈改由 `.is-press` 给，
-     线**瞬时到位**（tap 只有 ~80ms，扫不了 0.3s），抬手 0.16s 收回。
-     `.is-press` 由页面末尾那段小脚本挂/撤（逻辑与 script.js 的「触屏按压反馈」一致）。 */
+
   @media (hover: none) {
     .back-link a { transition: none; }
     .back-link a:not(.is-press) { color: var(--color-ink); }
@@ -258,16 +200,7 @@
 </style>
 </head>
 <body>
-<!-- 全屏加载页（第一百四十七批 2026-08-22 主人"不喜欢品牌猫 favicon 的加载页，参考
-     https://github.com/bistutzyy/taozhiyy"）：taozhiyy 同款 three-body loader ——
-     三个圆点轨道摆动 + 整体旋转的纯 CSS 动态图形（无文字无进度条无品牌图标）。
-     样式：assets/css/loader.css；逻辑：assets/js/loader.js（第一百五十五批 2026-08-23
-     渐进式加载：不再等图片，window load + 字体就绪即放行 —— 图片不阻塞首屏渲染；
-     其余决策保持：bfcache 跳过、秒开不闪、首访最短展示、慢网放宽、兜底上限不锁页面；
-     就绪同时给 <html> 加 .page-ready 并派发 pageReady 事件，本页打字机等它才开打）。
-     noscript 兜底：JS 禁用时直接隐藏加载页，页面内容照常可见。 -->
-<!-- ⚠️ 加载幕布是设计特色，别删：只在本次会话第一次进入时露脸（站内点击 / 刷新都不画）。
-     守卫见 tools/stamp.mjs 的 CURTAIN 那条 + README「加载幕布」一节。 -->
+
 <div id="pageLoader" role="status" aria-label="页面加载中">
   <div class="page-loader-three" aria-hidden="true">
     <div class="page-loader-dot"></div>
@@ -277,8 +210,7 @@
 </div>
 <noscript><style>#pageLoader{display:none}</style></noscript>
 <script>
-  /* 第一百四十五批兜底：loader.js 未加载/异常时，load+2s 后强制解除加载页。
-     正常路径 loader.js 已先完成，此段检查 .page-ready 幂等跳过。 */
+
   window.addEventListener('load', function () {
     setTimeout(function () {
       var loader = document.getElementById('pageLoader');
@@ -297,11 +229,7 @@
   <p class="back-link"><a href="../index.html">&larr; 返回主页</a></p>
 </div>
 <script>
-/* 触屏按压反馈（2026-09-27）：本页按设计不引 script.js，所以自带一份 —— 与 script.js
-   的「触屏按压反馈」段**逻辑一致**（那边注释里有完整的实测依据：触摸端 `:hover` 抬手后
-   粘住、`<a>` 拿不到 `:active`，所以按下反馈只能靠 `.is-press`；抬手后留 180ms
-   最小可见时长，跨文档过渡拍旧页快照正好在这段里）。改这里要连那边一起改。
-   名单只有「← 返回主页」这一颗 —— 本页没有别的可点元素。 */
+
 (function () {
   if (!window.matchMedia('(hover: none)').matches) return;
   var el = document.querySelector('.back-link a');
@@ -332,9 +260,7 @@
 <script>
 (function() {
   var el = document.getElementById('typewriter-text');
-  /* 四句统一以三个点收尾（2026-09-16 主人"句子结尾使用...比较好"）：
-     原来是 … / . / . / 。 四种结尾混着，第 1 句还是单字符省略号 …（一个字宽）。
-     统一成 "..." 后：结尾节奏一致，且打字机逐字打出三个点比直接跳出一个 … 更像在打。 */
+
   var texts = [
     '页面正在建设中...',
     'Something wonderful is coming...',
@@ -346,8 +272,7 @@
   var isDeleting = false;
   var typingSpeed = 80;
   var deletingSpeed = 40;
-  /* 间隔（2026-09-16 主人"两秒比较好" → 看真机后又定 2.5s）：整句打完后停 2500ms
-     再开始回删，回删完停 400ms 立刻接下一句 —— 两句之间的空档约 2.5s + 回删耗时。 */
+
   var pauseAfterType = 2500;
   var pauseAfterDelete = 400;
 
@@ -378,12 +303,6 @@
     }
   }
 
-  /* 第一百四十五批（加载页）：打字机等页面就绪（loader.js 派发 pageReady）再开打，
-     加载页淡出后才开始打字，避免内容在加载页背后空转 */
-  /* ⚠️ 只能开打一次（2026-09-16）。原来 pageReady 与 load+1s 两条路**都会**调
-     bootTypewriter ⇒ 两条 tick 链同时写同一个元素：A 在 2s 停留里不动，B 还在打字，
-     用户看到的就是"句子之间没有停留"（实测 24s 内 319 次文本变化、≥900ms 的空档 0 次）。
-     现在用 booted 闸门：谁先到谁开打，另一条直接返回。 */
   var booted = false;
   function bootTypewriter() {
     if (booted) return;
@@ -400,12 +319,7 @@
   }
 })();
 </script>
-<!-- 全屏加载页控制器（第一百五十五批 2026-08-23）：渐进式加载 —— 不再等图片，
-     就绪信号 = window load + 字体就绪；本页无大图，秒开；基于时间/场景/用户感知的决策系统，
-     就绪后派发 pageReady -->
-<script src="../assets/js/loader.js?v=e21ce9cd02" defer></script>
-<!-- 全屏背景动效（与主页同款）：几何粒子网络 + 动态几何飘带，单色 accent 版 -->
-<script id="canvas_nest" defer="defer" opacity="0.6" zIndex="-1" count="99" mobile="true" src="../assets/js/canvas-nest.js?v=b43ad40710"></script>
-<script id="fluttering_ribbon" defer="defer" src="../assets/js/canvas-ribbons.js?v=7ab9498a51"></script>
+
+<script src="../assets/js/loader.min.js?v=91d74e3aee" defer></script>
 </body>
 </html>
