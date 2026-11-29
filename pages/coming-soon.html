@@ -5,8 +5,14 @@
 <meta charset="UTF-8">
 <meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="../assets/js/i18n.min.js?v=9f6afae371"></script>
 <title>建设中 — rain.meow</title>
 
+<script>
+  let theme;
+  try { theme = localStorage.getItem('rainmeow-theme'); } catch {}
+  document.documentElement.classList.toggle('theme-dark', theme ? theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches);
+</script>
 <style>
   html { background: #eef3fb; color-scheme: light; }
 </style>
@@ -85,6 +91,15 @@
     --color-alt: #e2eaf6;
   }
 
+  :root.theme-dark {
+    color-scheme: dark;
+    --color-canvas: #131a26;
+    --color-paper: #131a26;
+    --color-ink: #e8edf3;
+    --color-muted: #aebbd0;
+    --color-accent: #83bfff;
+    --color-rule: #35445a;
+  }
   #pageLoader {
     position: fixed; inset: 0; z-index: 9999;
     display: grid; place-items: center;
@@ -261,12 +276,6 @@
 (function() {
   var el = document.getElementById('typewriter-text');
 
-  var texts = [
-    '页面正在建设中...',
-    'Something wonderful is coming...',
-    'Stay tuned...',
-    '\u6bcf\u4e00\u4e2a\u50cf\u7d20\u90fd\u5728\u7cbe\u5fc3\u6253\u78e8...'
-  ];
   var textIdx = 0;
   var charIdx = 0;
   var isDeleting = false;
@@ -276,8 +285,16 @@
   var pauseAfterType = 2500;
   var pauseAfterDelete = 400;
 
+  /* 这四句本来就是中英混排（主人原稿），英文模式换成同义的四句英文 ——
+     不新造内容，只做同义替换。切语言时从头重打，免得半句话卡在半截。 */
+  var LINES = {
+    zh: ['页面正在建设中...', 'Something wonderful is coming...', 'Stay tuned...', '每一个像素都在精心打磨...'],
+    en: ['Page under construction...', 'Something wonderful is coming...', 'Stay tuned...', 'Polishing every pixel...']
+  };
+
   function tick() {
-    var currentText = texts[textIdx];
+    var lines = LINES[siteLanguage.lang === 'en' ? 'en' : 'zh'];
+    var currentText = lines[textIdx];
 
     if (!isDeleting) {
       charIdx++;
@@ -295,13 +312,17 @@
 
       if (charIdx === 0) {
         isDeleting = false;
-        textIdx = (textIdx + 1) % texts.length;
+        textIdx = (textIdx + 1) % lines.length;
         setTimeout(tick, pauseAfterDelete);
         return;
       }
       setTimeout(tick, deletingSpeed);
     }
   }
+
+  document.addEventListener('site-language', function () {
+    textIdx = 0; charIdx = 0; isDeleting = false; el.textContent = '';
+  });
 
   var booted = false;
   function bootTypewriter() {
@@ -321,5 +342,6 @@
 </script>
 
 <script src="../assets/js/loader.min.js?v=91d74e3aee" defer></script>
+<script>siteLanguage.init()</script>
 </body>
 </html>

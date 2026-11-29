@@ -47,6 +47,7 @@ const TARGETS = [
   { src: 'assets/js/photos.js', out: 'assets/js/photos.min.js' },
   { src: 'assets/js/projects-carousel.js', out: 'assets/js/projects-carousel.min.js' },
   { src: 'assets/js/about-loop.js', out: 'assets/js/about-loop.min.js' },
+  { src: 'assets/js/i18n.js', out: 'assets/js/i18n.min.js' },
 ];
 
 const BANNER_CSS = (n) => `/*! ${n} 的压缩产物 —— 改源文件后跑 npm run build，别改这里 */\n`;

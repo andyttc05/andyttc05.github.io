@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="../assets/js/i18n.min.js?v=9f6afae371"></script>
 <meta name="description" content="动态，时雨时猫的记录，雨落下的每一个瞬间">
 <meta name="theme-color" content="#ffffff">
 <link rel="canonical" href="https://andyttc05.github.io/pages/posts.html">
@@ -103,7 +104,7 @@
 <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
 
 <link rel="stylesheet" href="../assets/css/loader.min.css?v=41f1452c92">
-<link rel="stylesheet" href="../assets/css/style.min.css?v=21197c2ae7">
+<link rel="stylesheet" href="../assets/css/style.min.css?v=7f95eb6474">
 
 <link rel="stylesheet" href="../assets/css/lightbox.min.css?v=bd86a5c530">
 
@@ -553,6 +554,10 @@
       </ul>
     </div>
     <div class="menu-card menu-card-tools">
+      <button class="menu-tool" id="languageToggle" type="button">
+        <span class="menu-tool-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h12"/><path d="M9 2v3"/><path d="m4 14 6-6 2-3"/><path d="m5 9 4 5"/><path d="M7 2h1"/><path d="m22 22-5-11-5 11"/><path d="M14 18h6"/></svg></span>
+        <span class="menu-tool-label">ENGLISH</span>
+      </button>
       <button class="menu-tool" id="themeToggle" type="button" aria-label="切换主题">
         <span class="menu-tool-icon" aria-hidden="true">
           <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
@@ -627,9 +632,9 @@
   </script>
 
   <script src="../assets/js/loader.min.js?v=91d74e3aee" defer></script>
-  <script src="../assets/js/script.min.js?v=d9b6d0d7bc" defer></script>
+  <script src="../assets/js/script.min.js?v=4311985940" defer></script>
 
-  <script src="../assets/js/lightbox.min.js?v=192f589377" defer></script>
+  <script src="../assets/js/lightbox.min.js?v=2bcec6a0c2" defer></script>
 
   <script>
   (function () {
@@ -645,9 +650,14 @@
       if (!m) return new Date(NaN);
       return new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0));
     }
-    function fmtTime(d) {
-      return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + WEEK[d.getDay()] +
-             ' · ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    const tText = source => siteLanguage.translate(source);
+    const inEnglish = () => document.documentElement.lang === 'en';
+    const monthName = m => inEnglish() ? new Date(2000, m - 1, 1).toLocaleString('en', { month: 'long' }) : MONTH[m - 1];
+    const dayLabel = d => inEnglish() ? d.toLocaleDateString('en-GB', { month: 'short', day: 'numeric' }) : (d.getMonth() + 1) + '月' + d.getDate() + '日';
+    const localizedParts = [];
+    function localize(update) {
+      update();
+      localizedParts.push(update);
     }
     function fmtFull(d) {
       return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
@@ -732,7 +742,11 @@
       var valid = !isNaN(d);
       var item = el('article', 'dy-item' + (post.quote ? ' is-quote' : ''));
 
-      if (post.text) item.appendChild(el('p', 'dy-text', post.text));
+      if (post.text) {
+        const paragraph = el('p', 'dy-text');
+        localize(() => { paragraph.textContent = tText(post.text); });
+        item.appendChild(paragraph);
+      }
 
       var photos = post.photos || [];
       if (photos.length) {
@@ -740,16 +754,22 @@
         var grid = el('div', 'dy-images ' + gridClass(visible));
         var i;
         for (i = 0; i < visible; i++) {
-          var ph = photos[i];
+          const ph = photos[i];
 
-          var tile = el('button', 'dy-img' + (ph.src ? ' is-photo' : '') + ' ' + (ph.tone || 'dy-g1'));
+          const tile = el('button', 'dy-img' + (ph.src ? ' is-photo' : '') + ' ' + (ph.tone || 'dy-g1'));
           tile.type = 'button';
-          tile.setAttribute('aria-label', '放大：' + (ph.alt || '照片 ' + (i + 1)));
+          const number = i + 1;
+          localize(() => {
+            const label = tText(ph.alt || '');
+            tile.setAttribute('aria-label', (inEnglish() ? 'Enlarge: ' : '放大：') + (label || (inEnglish() ? 'Photo ' : '照片 ') + number));
+            const image = tile.querySelector('img');
+            if (image) image.alt = label;
+          });
           tile.dataset.idx = String(i);
           if (ph.src) {
             var img = document.createElement('img');
             img.src = ph.src;
-            img.alt = ph.alt || '';
+            img.alt = tText(ph.alt || '');
             img.loading = i === 0 ? 'eager' : 'lazy';
             img.decoding = 'async';
             fadeInImg(img);
@@ -761,7 +781,9 @@
           if (i === 8 && photos.length > 9) {
             tile.classList.add('is-more');
             var more = el('span', 'dy-more', '+' + (photos.length - 9));
-            more.appendChild(el('small', '', '更多'));
+            const label = el('small');
+            localize(() => { label.textContent = tText('更多'); });
+            more.appendChild(label);
             tile.appendChild(more);
           }
           grid.appendChild(tile);
@@ -818,12 +840,17 @@
           var h2 = el('h2', 'dy-day-label');
           h2.id = 'dy-h-' + dayKey;
 
-          if (d.getFullYear() !== now.getFullYear()) {
-            h2.appendChild(el('span', 'dy-day-yr', d.getFullYear() + '年'));
-          }
-          h2.appendChild(document.createTextNode((d.getMonth() + 1) + '月' + d.getDate() + '日'));
+          const weekday = el('span', 'dy-day-wk');
+          localize(() => {
+            h2.replaceChildren();
+            if (d.getFullYear() !== now.getFullYear()) {
+              h2.appendChild(el('span', 'dy-day-yr', d.getFullYear() + (inEnglish() ? ' ' : '年')));
+            }
+            h2.appendChild(document.createTextNode(dayLabel(d)));
+            weekday.textContent = inEnglish() ? d.toLocaleDateString('en', { weekday: 'long' }) : WEEK[d.getDay()];
+          });
           headIn.appendChild(h2);
-          headIn.appendChild(el('span', 'dy-day-wk', WEEK[d.getDay()]));
+          headIn.appendChild(weekday);
           headIn.appendChild(el('span', 'dy-day-line'));
           head.appendChild(headIn);
 
@@ -883,7 +910,9 @@
         row.type = 'button';
         row.setAttribute('data-mkey', m.y + '-' + pad(m.m));
         row.appendChild(el('span', 'dy-ml-dot'));
-        row.appendChild(el('span', 'dy-ml-name', MONTH[m.m - 1]));
+        const name = el('span', 'dy-ml-name');
+        localize(() => { name.textContent = monthName(m.m); });
+        row.appendChild(name);
         if (m.y !== topYear) row.appendChild(el('span', 'dy-ml-yr', String(m.y)));
         row.appendChild(el('span', 'dy-ml-lead'));
         row.appendChild(el('span', 'dy-ml-n', String(monthCount(m.y, m.m, counts))));
@@ -891,7 +920,10 @@
       });
 
       setActiveMonth(months[0].y + '-' + pad(months[0].m));
-      document.getElementById('dySideFoot').innerHTML = '共 <b>' + total + '</b> 条动态';
+      localize(() => {
+        const foot = document.getElementById('dySideFoot');
+        foot.replaceChildren(inEnglish() ? '' : '共 ', el('b', '', total), inEnglish() ? ' posts' : ' 条动态');
+      });
       side.hidden = false;
       syncSideTop();
     }
@@ -929,12 +961,12 @@
       cal.innerHTML = '';
 
       var head = el('header', 'dy-cal-head');
-      head.appendChild(el('span', '', MONTH[m.m - 1]));
+      head.appendChild(el('span', '', monthName(m.m)));
       if (m.y !== topYear) head.appendChild(el('span', 'dy-cal-yr', String(m.y)));
       cal.appendChild(head);
 
       var grid = el('div', 'dy-cal-grid');
-      ['一', '二', '三', '四', '五', '六', '日'].forEach(function (w) {
+      (inEnglish() ? ['M','T','W','T','F','S','S'] : ['一', '二', '三', '四', '五', '六', '日']).forEach(function (w) {
         grid.appendChild(el('span', 'dy-cal-wk', w));
       });
 
@@ -950,6 +982,7 @@
           d.type = 'button';
           d.setAttribute('data-date', key);
           d.title = (m.y !== topYear ? m.y + '年 ' : '') + m.m + '月' + i + '日 · ' + calCounts[key] + ' 条';
+          if (inEnglish()) d.title = dayLabel(new Date(m.y, m.m - 1, i)) + ' · ' + calCounts[key] + (calCounts[key] === 1 ? ' post' : ' posts');
           d.setAttribute('aria-label', d.title);
         }
         grid.appendChild(d);
@@ -1082,14 +1115,14 @@
         if (!need && !userExpanded) return;
 
         if (need && !userExpanded) t.classList.add('collapsed');
-        var btn = el('button', 'dy-expand', t.classList.contains('collapsed') ? '展开全文' : '收起');
+        var btn = el('button', 'dy-expand', tText(t.classList.contains('collapsed') ? '展开全文' : '收起'));
         btn.type = 'button';
         btn.setAttribute('aria-expanded', t.classList.contains('collapsed') ? 'false' : 'true');
         t.parentNode.insertBefore(btn, t.nextSibling);
         btn.addEventListener('click', function () {
           var nowCollapsed = t.classList.toggle('collapsed');
           t.dataset.expanded = nowCollapsed ? '' : '1';
-          btn.textContent = nowCollapsed ? '展开全文' : '收起';
+          btn.textContent = tText(nowCollapsed ? '展开全文' : '收起');
           btn.setAttribute('aria-expanded', nowCollapsed ? 'false' : 'true');
         });
       });
@@ -1110,6 +1143,19 @@
     });
 
     function start(posts) {
+      function renderLanguage() {
+        localizedParts.forEach(update => update());
+        if (curMKey) buildCal(curMKey);
+        document.querySelectorAll('.dy-expand').forEach(button => button.remove());
+        document.querySelectorAll('.dy-text').forEach(text => {
+          delete text.dataset.done;
+          text.classList.remove('collapsed');
+        });
+        setupCollapse();
+        syncSpyLine();
+        updateSpy();
+      }
+      document.addEventListener('site-language', renderLanguage);
       render(posts);
       collectExit();
       setupCollapse();
@@ -1152,5 +1198,6 @@
     });
   })();
   </script>
+<script>siteLanguage.init()</script>
 </body>
 </html>

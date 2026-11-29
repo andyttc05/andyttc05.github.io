@@ -101,7 +101,7 @@
     if (ph.src) {
       if (!lbWarm[ph.src]) lbWarmSrc(ph.src);
       var im = lbWarm[ph.src];
-      im.alt = ph.alt || '';
+      im.alt = siteLanguage.translate(ph.alt || '');
       im.draggable = false;
       return im;
     }
@@ -757,7 +757,7 @@
         d.type = 'button';
         d.className = 'dy-lb-thumb' + (i === idx ? ' is-on' : '');
         d.dataset.i = String(i);
-        d.setAttribute('aria-label', '第 ' + (i + 1) + ' 张');
+        d.setAttribute('aria-label', document.documentElement.lang === 'en' ? 'Photo ' + (i + 1) : '第 ' + (i + 1) + ' 张');
         if (ph.thumb || ph.src) {
           var im = document.createElement('img');
           im.src = ph.thumb || ph.src;
@@ -896,7 +896,7 @@
 
     if (lbRotate) {
       lbRotate.setAttribute('aria-pressed', lbImmersive ? 'true' : 'false');
-      lbRotate.setAttribute('aria-label', lbImmersive ? '退出横屏观看' : '横屏观看');
+      lbRotate.setAttribute('aria-label', siteLanguage.translate(lbImmersive ? '退出横屏观看' : '横屏观看'));
       lbRotate.classList.toggle('is-on', lbImmersive);
     }
 

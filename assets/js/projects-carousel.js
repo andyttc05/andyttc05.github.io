@@ -5,9 +5,81 @@
   var stage = root.querySelector('.pj-stage');
 
   var PROJECTS = [
-    { no: '01', title: 'my-first-repo', desc: '学习 Git & GitHub 的第一个仓库', img: '../assets/images/projects/castorice.webp?v=2', link: 'https://github.com/andyttc05/my-first-repo' },
-    { no: '02', title: 'andyttc05.github.io', desc: '个人网站 · 你正看着的这个站点', img: '../assets/images/projects/hyacine.webp?v=2', link: 'https://github.com/andyttc05/andyttc05.github.io' },
+    {
+      /* 最新项目排最前（no 也随之重排，标签上的 01 就是它） */
+      no: '01',
+      title: 'US Momentum Terminal',
+      /* caption 是**立牌上**那一行（照片底下只放得下一句）；
+         desc 是详情行里的完整介绍。两者都照仓库 README 说，不加戏。 */
+      caption: '美股筛选、动量排名与策略回测',
+      desc: '一个面向美股市场的量化投资研究平台，提供股票筛选、动量排名、系统化投资组合构建及历史策略回测功能。',
+      tags: ['React', 'Vite', 'Python', 'pandas', 'NumPy'],
+      img: '../assets/images/projects/evernight.webp',
+      live: 'https://andyttc05.github.io/us-momentum-terminal/',
+      link: 'https://github.com/andyttc05/us-momentum-terminal'
+    },
+    { no: '02', title: 'my-first-repo', caption: '学习 Git & GitHub 的第一个仓库', desc: '学习 Git & GitHub 的第一个仓库', img: '../assets/images/projects/castorice.webp?v=2', link: 'https://github.com/andyttc05/my-first-repo' },
+    { no: '03', title: 'andyttc05.github.io', caption: '个人网站 · 你正看着的这个站点', desc: '个人网站 · 你正看着的这个站点', img: '../assets/images/projects/hyacine.webp?v=2', link: 'https://github.com/andyttc05/andyttc05.github.io' },
   ];
+
+  /* 立牌上的说明是**逐字**弹出的（.pj-scene__caption-char 靠 --i 排动画延迟），
+     所以英文得按词切块：整词不折行，字还是一个一个出场。 */
+  function setCaption(caption, text) {
+    if (caption.dataset.text === text) return;
+    caption.dataset.text = text;
+    caption.replaceChildren();
+    var index = 0;
+    for (var word of text.split(/(\s+)/)) {
+      var group = document.createElement('span');
+      if (/^[a-z0-9]/i.test(word)) group.style.whiteSpace = 'nowrap';
+      for (var letter of word) {
+        var ch = document.createElement('span');
+        ch.className = 'pj-scene__caption-char';
+        ch.style.setProperty('--i', index++);
+        ch.textContent = letter;
+        group.appendChild(ch);
+      }
+      caption.appendChild(group);
+    }
+  }
+
+  /* 详情行：名字 + 完整介绍 + 技术栈 + 两个外链。语言切换时整条重写。
+     名字原样给（都是仓库名/项目名，不翻译）。 */
+  var details = document.getElementById('projectDetails');
+  var shown = null;
+
+  function updateDetails(project) {
+    if (!details || shown === project) return;
+    shown = project;
+    details.querySelector('.project-details-name').textContent = project.title;
+    details.querySelector('.project-details-tags').textContent = (project.tags || []).join(' · ');
+    var live = details.querySelector('.project-live');
+    live.hidden = !project.live;
+    if (project.live) live.href = project.live;
+    live.textContent = siteLanguage.translate('打开应用') + ' ↗';
+    details.querySelector('.project-repo').href = project.link;
+  }
+
+  document.addEventListener('site-language', function () {
+    shown = null;
+    /* 复用中的立牌不会被重建 ⇒ 这些文字得自己再写一遍 */
+    for (var i = 0; i < slots.length; i++) syncSceneText(slots[i].el, PROJECTS[wrapIdx(slots[i].j)]);
+    render();
+  });
+
+  /* 立牌上所有"跟着语言走"的文字都过这一处（重用旧立牌时也要能重写）。
+     完整介绍不占版面，挂在卡片的 title / aria-label 上。 */
+  function syncSceneText(el, p) {
+    var full = siteLanguage.translate(p.desc);
+    el.querySelector('.pj-scene__rail-title').textContent = p.title;
+    el.querySelector('.pj-scene__rail-eyebrow').textContent = siteLanguage.translate(p.link ? '仓库' : '草稿');
+    setCaption(el.querySelector('.pj-scene__caption'), siteLanguage.translate(p.caption));
+    if (el._full !== full) {
+      el._full = full;
+      el.title = full;
+      el.setAttribute('aria-label', p.title + ' — ' + full);
+    }
+  }
 
   var ST = 280;
 
@@ -278,6 +350,7 @@
       railPrevX = x;
     }
     var st = step();
+    updateDetails(PROJECTS[wrapIdx(Math.round(-x / st))]);
     var jmin = Math.ceil((-RENDER_RANGE * st - x) / st);
     var jmax = Math.floor((RENDER_RANGE * st - x) / st);
     for (var k = slots.length - 1; k >= 0; k--) {
@@ -314,26 +387,12 @@
           fadeInImage(img);
         }
 
-        el.querySelector('.pj-scene__rail-eyebrow').textContent = p.link ? 'REPO' : 'DRAFT';
-        el.querySelector('.pj-scene__rail-title').textContent = p.title;
         el.querySelector('.pj-scene__sticker').textContent = p.no;
 
         setStickerWobble(el.querySelector('.pj-scene__sticker'), wrapIdx(j));
         el.querySelector('.pj-scene__stamp-text').textContent = p.no + ' / ' + (n < 10 ? '0' : '') + n;
 
-        var cap = el.querySelector('.pj-scene__caption');
-        var txt = p.desc || p.title;
-        if (cap._txt !== txt) {
-          cap._txt = txt;
-          cap.textContent = '';
-          for (var ci = 0; ci < txt.length; ci++) {
-            var ch = document.createElement('span');
-            ch.className = 'pj-scene__caption-char';
-            ch.style.setProperty('--i', ci);
-            ch.textContent = txt.charAt(ci);
-            cap.appendChild(ch);
-          }
-        }
+        syncSceneText(el, p);
         el.classList.toggle('has-link', !!p.link);
 
         el.classList.toggle('pj-scene--raised', wrapIdx(j) % 2 === 1);

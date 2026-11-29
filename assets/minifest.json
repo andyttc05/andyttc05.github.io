@@ -3,8 +3,8 @@
   "entries": {
     "assets/css/style.css": {
       "out": "assets/css/style.min.css",
-      "srcHash": "47059b199472ef60",
-      "outHash": "21197c2ae7f776d8"
+      "srcHash": "11940c9d1bcc8c5c",
+      "outHash": "7f95eb64741f8177"
     },
     "assets/css/fonts.css": {
       "out": "assets/css/fonts.min.css",
@@ -28,8 +28,8 @@
     },
     "assets/js/script.js": {
       "out": "assets/js/script.min.js",
-      "srcHash": "77940acc0c8a2719",
-      "outHash": "d9b6d0d7bc0a1e8a"
+      "srcHash": "514e42c6b2eb96c4",
+      "outHash": "4311985940173b9f"
     },
     "assets/js/loader.js": {
       "out": "assets/js/loader.min.js",
@@ -43,23 +43,28 @@
     },
     "assets/js/lightbox.js": {
       "out": "assets/js/lightbox.min.js",
-      "srcHash": "997e90264ab9dfc4",
-      "outHash": "192f589377ce581f"
+      "srcHash": "b727a04748682fc9",
+      "outHash": "2bcec6a0c2e0f6af"
     },
     "assets/js/photos.js": {
       "out": "assets/js/photos.min.js",
-      "srcHash": "c8990d046fea74da",
-      "outHash": "fd522751d5804444"
+      "srcHash": "3eb020746cc77046",
+      "outHash": "6735cf7053d65665"
     },
     "assets/js/projects-carousel.js": {
       "out": "assets/js/projects-carousel.min.js",
-      "srcHash": "7d54a5c4b1a5a2cb",
-      "outHash": "47e84b678f8f27e4"
+      "srcHash": "48eeafc37add13e8",
+      "outHash": "6c83ed918c02baa0"
     },
     "assets/js/about-loop.js": {
       "out": "assets/js/about-loop.min.js",
-      "srcHash": "cddd8bfde2a72094",
-      "outHash": "eebcce5c03d9bbf0"
+      "srcHash": "2dfe4dab78c82403",
+      "outHash": "74ad4eb184f9281f"
+    },
+    "assets/js/i18n.js": {
+      "out": "assets/js/i18n.min.js",
+      "srcHash": "bad0f386289ec1e7",
+      "outHash": "9f6afae371ba2cfd"
     }
   }
 }

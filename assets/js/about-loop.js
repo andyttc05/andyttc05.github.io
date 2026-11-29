@@ -284,6 +284,26 @@
     raf = requestAnimationFrame(frame);
   }
 
+  /* 技能条说明的中英切换 —— 归这块自己管，因为它会**克隆** chip 做无缝循环：
+     原文存进 dataset.zh（克隆会一并带走），切语言时按 dataset.zh 重写，
+     再重测宽度（英文短很多，卡片会跟着收窄）。 */
+  function syncChipText() {
+    var chips = document.querySelectorAll('.skills-chip-desc');
+    for (var i = 0; i < chips.length; i++) {
+      var el = chips[i];
+      if (!el.dataset.zh) el.dataset.zh = el.textContent;
+      el.textContent = siteLanguage.translate(el.dataset.zh);
+    }
+  }
+
+  document.addEventListener('site-language', function () {
+    syncChipText();
+    for (var i = 0; i < loops.length; i++) loops[i].style.removeProperty('--chip-w');
+    setAllChipWidth();
+    syncCopies();
+  });
+  syncChipText();
+
   for (var i = 0; i < loops.length; i++) {
     initLoop(loops[i]);
   }

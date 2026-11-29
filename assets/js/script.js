@@ -87,7 +87,7 @@
 
   function cycleMenuBtnText(opening) {
     var inner = btn.querySelector('.menu-btn-inner');
-    btn.setAttribute('aria-label', opening ? '关闭目录' : '打开目录');
+    btn.setAttribute('aria-label', siteLanguage.translate(opening ? '关闭目录' : '打开目录'));
     if (!inner) return;
     inner.style.transform = opening ? 'translateY(-50%)' : 'translateY(0)';
   }
@@ -119,6 +119,19 @@
     var els = menu.querySelectorAll('.menu-link-text, .menu-tool-label');
     for (var i = 0; i < els.length; i++) seedRollingText(els[i]);
   })();
+
+  /* 导航文字是滚动轨道（两行同字），语言切了要整轨换字。
+     语言按钮自己的标签归 i18n.js —— 它要在首绘前就写对，不能等这条 defer 脚本。 */
+  const navLabels = Array.from(menu.querySelectorAll('.menu-link-text'), el => {
+    const line = el.querySelector('.menu-roll-line');
+    return [el, line ? line.textContent : el.textContent];
+  });
+  function updateNavLanguage() {
+    for (const [el, source] of navLabels) setRollingText(el, siteLanguage.translate(source));
+    cycleMenuBtnText(menu.classList.contains('open'));
+  }
+  updateNavLanguage();
+  document.addEventListener('site-language', updateNavLanguage);
 
   function resetCardPose(cards) {
 
@@ -541,18 +554,21 @@
       return '夜深了，早点休息，照顾好自己。';
     }
     if (timeEl && dateEl) {
-      var isZh = (document.documentElement.lang || '').toLowerCase().indexOf('zh') === 0;
-      var fmtLang = isZh ? 'zh-HK' : (navigator.language || 'zh-HK');
+      var fmtLang;
 
       var netTz = '';
       var timeFmt, dateFmt, hourFmt;
 
       buildFmts = function () {
+        /* 时钟/日期跟着语言走：中文 24 小时制 + “2026年11月29日星期日”，
+           英文 en-GB 的 “Sunday, 29 November 2026”。 */
+        var zh = siteLanguage.lang !== 'en';
+        fmtLang = zh ? 'zh-CN' : 'en-GB';
         var tz = netTz || undefined;
         timeFmt = new Intl.DateTimeFormat(fmtLang, {
           hour: '2-digit', minute: '2-digit', second: '2-digit',
 
-          hour12: isZh ? false : undefined,
+          hour12: zh ? false : undefined,
           timeZone: tz
         });
         dateFmt = new Intl.DateTimeFormat(fmtLang, {
@@ -570,9 +586,10 @@
         setText(timeEl, timeFmt.format(now));
         setText(dateEl, dateFmt.format(now));
 
-        if (greetEl) setText(greetEl, greetFor(parseInt(hourFmt.format(now), 10) % 24));
+        if (greetEl) setText(greetEl, siteLanguage.translate(greetFor(parseInt(hourFmt.format(now), 10) % 24)));
       };
       tickClock();
+      document.addEventListener('site-language', function () { buildFmts(); tickClock(); });
       clockTimer = setInterval(tickClock, 1000);
     }
     function stopClock() {
@@ -603,12 +620,18 @@
 
       function cityLabel(g) {
         if (!g) return '';
+        if (siteLanguage.lang === 'en') {
+          return g.country === 'HK' ? 'Hong Kong' : g.country === 'MO' ? 'Macao' : g.city;
+        }
         if (g.country === 'HK') return '香港';
         if (g.country === 'MO') return '澳门';
         if (g.country === 'CN' && g.city === 'Zhuhai') return '珠海';
         return CITY_ZH[g.city] || g.city || '';
       }
+      var currentGeo;
+      document.addEventListener('site-language', function () { if (currentGeo) applyGeo(currentGeo); });
       function applyGeo(g) {
+        currentGeo = g;
         var label = cityLabel(g);
         if (!label) return;
 

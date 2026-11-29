@@ -150,7 +150,7 @@
       var im = b.querySelector('img');
       return {
         src: b.getAttribute('data-view') || '',
-        alt: (im && im.getAttribute('alt')) || b.getAttribute('aria-label') || '',
+        get alt() { return im ? im.alt : b.getAttribute('aria-label'); },
         thumb: (im && im.getAttribute('src')) || ''
       };
     });
