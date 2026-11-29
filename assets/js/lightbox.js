@@ -25,10 +25,11 @@
 
   var lbSeq = 0;
   var lbWarm = {};
-  var lbClose = document.getElementById('dyLbClose');
   var background = [];
-  lbClose.addEventListener('click', closeLb);
   var lbLastFocus = null;
+
+  /* 2026-11-29：右上角那枚 × 撤掉了 —— 关箱只有三条路（点空白 / Esc / 触摸下滑）。
+     键盘用户落在对话框本体上（`tabindex="-1"`），Esc 照旧能走，见 open() 与 keydown。 */
 
   var LB_SPEED = (function () {
     var m = /[?&]lbspeed=([0-9.]+)/.exec(location.search);
@@ -47,11 +48,14 @@
   var LB_NUDGE = 32;
 
   var LB_MS_K = 0.75;
-  var LB_OUT_MS = 150 * LB_MS_K;
-  var LB_IN_MS = 150 * LB_MS_K;
-  var LB_SWAP_GAP = 40 * LB_MS_K;
-  var LB_OUT_EASE = 'cubic-bezier(.4,0,1,1)';
+
+  var LB_OUT_MS = 170 * LB_MS_K;
+  var LB_IN_MS = 210 * LB_MS_K;
+  var LB_OUT_EASE = 'cubic-bezier(.4,0,.2,1)';
   var LB_IN_EASE = 'cubic-bezier(0,0,.2,1)';
+
+  var lbReduceMQ = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  function lbIsReduced() { return !!(lbReduceMQ && lbReduceMQ.matches); }
 
   var LB_DRAG_CAP = LB_NUDGE;
   var LB_DRAG_DAMP = LB_NUDGE / LB_COMMIT_MAX;
@@ -75,7 +79,7 @@
 
   var LB_CLICK_MUTE = 260;
 
-  function lbMs(base) { return Math.round(base / LB_SPEED); }
+  function lbMs(base) { return lbIsReduced() ? 0 : Math.round(base / LB_SPEED); }
 
   function lbWarmSrc(src) {
     if (!src || lbWarm[src]) return;
@@ -368,13 +372,16 @@
   function lbSettle() {
     if (lbTimer) { clearTimeout(lbTimer); lbTimer = null; }
     lbSeq++;
-    if (lbPhase === 'out') lbFill();
+    /* 2026-11-29 起两段式（出/进）合成了一段**交叉淡化**：过渡期间 `lbSlotCur` 里仍是
+       上一张、新的一张在隔壁槽里淡入 ⇒ 中断时必须重建三槽，别只判 `out`。 */
+    if (lbPhase !== 'idle') lbFill();
     lbPhase = 'idle';
     lbTo = lbIndex;
     lbDrag = null; lbDragDim = null;
     lbWheel.acc = 0; lbWheel.dir = 0; lbWheel.lock = false;
     if (lbTp) lbTp.reset();
     lb.classList.remove('is-dragging');
+    lb.classList.remove('is-switching');
     lbRest();
   }
 
@@ -387,23 +394,34 @@
     var nxt = lbWrapIdx(lbIndex + 1), prv = lbWrapIdx(lbIndex - 1);
     var dir = forceDir ? forceDir
       : (target === nxt ? 1 : (target === prv ? -1 : (target > lbIndex ? 1 : -1)));
+    lbTo = target;
+    var seq = ++lbJump;
     var ph = lbPhotos[target];
     lbWarmSrc(ph.src);
-    var go = function () { lbSwitchTo(dir, target); };
+    /* 排队期间用户又点了几下 ⇒ 只让最新那一次真的落位，旧的 decode 回调直接作废
+       （否则几张照片会按 decode 完成的先后顺序依次闪过去）。 */
+    var go = function () { if (seq !== lbJump) return; lbSwitchTo(dir, target); };
     var im = lbWarm[ph.src];
     if (im && !im.naturalWidth && im.decode) im.decode().then(go).catch(go);
     else go();
   }
 
+  /* `lbTo` = **用户要的那一张**。换片的最后一步是等 decode（`lbGoSlide`），
+     decode 没回来时 `lbIndex` 还没动 —— 连点时若每次都从 `lbIndex` 重算，
+     六下箭头会被吞成一张。所以这里以 `lbTo` 为基准往前推一格（`lbSwitchTo` /
+     `lbSettle` / `lbMount` 都会把它同步回已提交的那一张）。 */
   function lbGo(dir) {
     if (lbPhotos.length < 2) return;
     if (lbPhase !== 'idle') lbSettle();
     var d = dir > 0 ? 1 : -1;
-    lbGoSlide(lbIndex + d, d);
+    var next = lbWrapIdx(lbTo + d);
+    lbTo = next;
+    lbGoSlide(next, d);
   }
 
   var lbDrag = null;
   var lbDragDim = null;
+  var lbJump = 0;
   var lbClickMute = 0;
   var lbWheel = { acc: 0, dir: 0, lock: false, dim: null };
 
@@ -412,6 +430,14 @@
     return Math.max(LB_COMMIT_MIN, Math.min(step * LB_COMMIT_FRAC, LB_COMMIT_MAX));
   }
 
+  /* 换片 = 一次**交叉淡化**（2026-11-29 第三百四十批）。
+     退出「先整块淡到全透明、停 30ms、再从全透明淡回来」那套两段式 —— 两段之间那 ~~40ms
+     是纯底色，连甩时被看成"闪一下"；现在是：旧图在 `lbSlotCur` 里淡出并退开一点点，
+     新图从隔壁那只**本来就装着它**的槽里淡入、滑到正中 ⇒ 屏幕上永远至少有一张不透明的照片，
+     没有空档、也没有二次覆盖的闪。
+     · 只给 26px 的位移 + 纯透明度，不缩放、不回弹（主人要的「别乱动」）。
+     · 隔壁槽的图片是 `lbFill()` 预先摆好的；缩略图/滚动跳到任意一张时现塞进去也一样。
+     · 全程 `is-switching` ⇒ 两张图都还能接 pointer-events（点在图上的那一下不许被当成点空白）。 */
   function lbSwitchTo(dir, targetIdx) {
     var n = lbPhotos.length;
     if (n < 2 || !lbNode) return;
@@ -420,41 +446,43 @@
     target = lbWrapIdx(target);
     if (target === lbIndex) return;
 
-    var outMs = lbMs(LB_OUT_MS), inMs = lbMs(LB_IN_MS), gapMs = lbMs(LB_SWAP_GAP);
-    var outX = -LB_NUDGE * dir;
-    var inX = LB_NUDGE * dir;
+    var outMs = lbMs(LB_OUT_MS), inMs = lbMs(LB_IN_MS);
+    var nudge = lbIsReduced() ? 0 : LB_NUDGE;
+    var inSlot = dir > 0 ? lbSlotNext : lbSlotPrev;
+    var outSlot = lbSlotCur;
     var seq = ++lbSeq;
 
     lbIndex = target;
     lbTo = target;
 
-    lbFx(lbSlotCur, outMs, LB_OUT_EASE, outMs, LB_OUT_EASE, 0);
-    lbSlotCur.style.transform = 'translateX(' + outX + 'px)';
-    lbSlotCur.style.opacity = '0';
+    lbWarmSrc(lbPhotos[target].src);
+    lbSlotPut(inSlot, lbPhotos[target]);
 
-    lbPhase = 'out';
+    lbFx0(inSlot);
+    inSlot.style.transform = 'translateX(' + (nudge * dir) + 'px)';
+    inSlot.style.opacity = '0';
+    void inSlot.offsetWidth;
+
+    lb.classList.add('is-switching');
+
+    lbFx(outSlot, outMs, LB_OUT_EASE, outMs, LB_OUT_EASE, 0);
+    outSlot.style.transform = 'translateX(' + (-nudge * dir) + 'px)';
+    outSlot.style.opacity = '0';
+
+    lbFx(inSlot, inMs, LB_IN_EASE, inMs, LB_IN_EASE, 0);
+    inSlot.style.transform = 'translateX(0px)';
+    inSlot.style.opacity = '1';
+
+    lbPhase = 'in';
     lbSyncChrome(target);
+
     lbTimer = setTimeout(function () {
       if (seq !== lbSeq) return;
       lbTimer = null;
-
+      lbPhase = 'idle';
+      lb.classList.remove('is-switching');
       lbFill();
-      lbFx0(lbSlotCur);
-      lbSlotCur.style.transform = 'translateX(' + inX + 'px)';
-      lbSlotCur.style.opacity = '0';
-
-      void lbSlotCur.offsetWidth;
-      lbFx(lbSlotCur, inMs, LB_IN_EASE, inMs, LB_IN_EASE, 0);
-      lbSlotCur.style.transform = 'translateX(0px)';
-      lbSlotCur.style.opacity = '1';
-      lbPhase = 'in';
-      lbTimer = setTimeout(function () {
-        if (seq !== lbSeq) return;
-        lbTimer = null;
-        lbPhase = 'idle';
-        lbRest();
-      }, inMs + 16);
-    }, outMs + gapMs);
+    }, Math.max(outMs, inMs) + 16);
   }
 
   lbStage.addEventListener('pointerdown', function (e) {
@@ -615,22 +643,29 @@
   }
   var lbTp = lbTpNew();
 
-  var LB_NEAR_PAD = 96;
+  /* 左右两块**看不见的感应带**（2026-11-29 第三百四十批）。
+     以前判的是"指针离箭头自己的矩形 96px 以内" —— 箭头藏在视口最边上、还垂直居中，
+     于是"左边这一片"其实是一条很窄的竖带，鼠标从照片上滑过去经常整个错过它。
+     现在改成按**舞台的左右边缘**分带：宽度 clamp(88, 舞台宽 14%, 220)，
+     纵向只认舞台那一段（预览带与标题区不算）。感应带是纯几何判定，
+     没有任何透明浮层压在画面上 ⇒ 点空白关箱那一下一点都不受影响。
+     `n < 2` 时不判（单张照片没有上一张/下一张，箭头也不在）。 */
+  var LB_NEAR_MIN = 88;
+  var LB_NEAR_FRAC = 0.14;
+  var LB_NEAR_MAX = 220;
   var lbNearRaf = 0, lbNearPt = null, lbNearState = 0;
   function lbNearApply() {
     lbNearRaf = 0;
     var p = lbNearPt;
     if (!p) return;
     var near = 0;
-    if (lbPrev) {
-      var r = lbPrev.getBoundingClientRect();
-      if (p.x >= r.left - LB_NEAR_PAD && p.x <= r.right + LB_NEAR_PAD &&
-          p.y >= r.top - LB_NEAR_PAD && p.y <= r.bottom + LB_NEAR_PAD) near = 1;
-    }
-    if (!near && lbNext) {
-      var r2 = lbNext.getBoundingClientRect();
-      if (p.x >= r2.left - LB_NEAR_PAD && p.x <= r2.right + LB_NEAR_PAD &&
-          p.y >= r2.top - LB_NEAR_PAD && p.y <= r2.bottom + LB_NEAR_PAD) near = 2;
+    if (lbPhotos.length > 1) {
+      var r = lbStage.getBoundingClientRect();
+      if (p.y >= r.top && p.y <= r.bottom && r.width > 0) {
+        var zone = Math.min(LB_NEAR_MAX, Math.max(LB_NEAR_MIN, r.width * LB_NEAR_FRAC));
+        if (p.x <= r.left + zone) near = 1;
+        else if (p.x >= r.right - zone) near = 2;
+      }
     }
     if (near === lbNearState) return;
     lbNearState = near;
@@ -696,6 +731,7 @@
     lbPhotos = list;
     idx = idx < 0 ? 0 : (idx > list.length - 1 ? list.length - 1 : idx);
     lbIndex = idx;
+    lbTo = idx;
 
     lbDots.innerHTML = '';
     lbThumbTrack = null;
@@ -705,6 +741,7 @@
     lbDots.hidden = list.length <= 1;
 
     lbDots.classList.remove('is-window');
+    lb.classList.toggle('is-single', list.length < 2);
     lb.classList.toggle('has-thumbs', !lbDots.hidden);
     lbDots.classList.toggle('is-thumbs', !lbDots.hidden);
     if (!lbDots.hidden) {
@@ -760,7 +797,9 @@
     lb.classList.add('is-open');
     lb.inert = false;
     lb.setAttribute('aria-hidden', 'false');
-    lbClose.focus({ preventScroll: true });
+    /* 焦点落在对话框本体（HTML 上有 tabindex="-1"）。以前落在 × 上 —— × 撤了，
+       键盘仍能 Tab 到左右箭头、Esc 关箱、←/→ 翻页。 */
+    lb.focus({ preventScroll: true });
     background = Array.from(document.body.children).filter(function (el) {
       return el !== lb && !el.inert && !['SCRIPT', 'STYLE', 'LINK'].includes(el.tagName);
     });

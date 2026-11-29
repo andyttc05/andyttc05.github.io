@@ -25,12 +25,12 @@ body.dy-lb-open { overflow: hidden; }
   background: rgba(10,13,18,.86);
   -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
   opacity: 0; pointer-events: none;
-  transition: opacity .22s ease;
 
+  transition: opacity .2s cubic-bezier(.4,0,1,1);
   touch-action: none;
   overflow: hidden;
 }
-.dy-lb.is-open { opacity: 1; pointer-events: auto; }
+.dy-lb.is-open { opacity: 1; pointer-events: auto; transition: opacity .26s cubic-bezier(0,0,.2,1); }
 
 .dy-lb-stage {
 
@@ -59,6 +59,9 @@ body.dy-lb-open { overflow: hidden; }
 }
 .dy-lb.is-open #dyLbSlotCur img,
 .dy-lb.is-open #dyLbSlotCur .dy-lb-emoji { pointer-events: auto; }
+
+.dy-lb.is-switching .dy-lb-stage img,
+.dy-lb.is-switching .dy-lb-stage .dy-lb-emoji { pointer-events: auto; }
 .dy-lb-stage img { display: block; }
 
 .dy-lb-emoji {
@@ -97,23 +100,33 @@ body.dy-lb-open { overflow: hidden; }
 }
 .dy-lb-btn svg path { stroke-width: 1.4; }
 
+/* 左右箭头：默认整个不可见，指针进「感应带」才显形（判定在 lightbox.js 的 lbNearApply，
+   按舞台左右边缘分带 —— **没有**透明浮层，点空白关箱不受影响）。
+   进出都是 0.2s 纯透明度，不位移不缩放 ⇒ 鼠标扫过时只是"淡淡出现"。
+   ⚠️ `.dy-lb-arrow` 的 `transform: translateY(-50%)` 就是它的垂直居中，任何状态规则都别重写。 */
 .dy-lb-arrow {
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
   z-index: 5;
   opacity: 0;
-  transition: background .18s ease, opacity .22s ease, transform .18s ease;
+  /* 藏着的箭头**不吃点击** —— 不然画面左右边缘那两小块"看着是空白"的地方
+     点下去会翻页而不是关箱（主人要的是"点空白就关"）。鼠标进感应带 ⇒ 显形 + 恢复可点；
+     键盘用 :focus-visible 显形；触摸端在下面的 (hover: none) 里常驻可点。 */
+  pointer-events: none;
+  transition: opacity .2s cubic-bezier(.4,0,.2,1), color .18s ease;
 }
 .dy-lb.is-open .dy-lb-arrow { opacity: 0; }
 
 .dy-lb.is-open .dy-lb-arrow.is-near,
-.dy-lb.is-open .dy-lb-arrow:hover { opacity: 1; }
+.dy-lb.is-open .dy-lb-arrow:hover,
+.dy-lb.is-open .dy-lb-arrow:focus-visible { opacity: 1; pointer-events: auto; }
 
 .dy-lb.is-open .dy-lb-arrow[disabled],
 .dy-lb-arrow[disabled] { opacity: .16; pointer-events: none; }
 
-.dy-lb.is-open .dy-lb-arrow:focus-visible { opacity: 1; }
+/* 单张照片：没有上一张也没有下一张 ⇒ 箭头整个不参与（含 Tab 序、含感应带） */
+.dy-lb.is-single .dy-lb-arrow { display: none; }
 
 .dy-lb-prev { left: 11px; }
 .dy-lb-next { right: 11px; }
@@ -225,10 +238,22 @@ body.dy-lb-open { overflow: hidden; }
 @media (max-width: 860px), (hover: none) and (pointer: coarse) {
   .dy-lb { --lb-edge-x: 12px; --lb-fit: 1; --lb-bar-b: 11px; --lb-bar-pad: 6px; --lb-gap: 16px; --lb-cap-gap: 10px; }
 
-  .dy-lb-arrow { display: none; }
-
   .dy-lb-prev { left: 10px; }
   .dy-lb-next { right: 10px; }
+}
+
+/* 没有 hover 的设备（手机 / 平板 / 触屏笔电）：箭头**常驻可见**，只是压得很淡。
+   这边没有"指针进感应带"这回事（触摸没有 hover），若照桌面那样藏起来，
+   用户根本不知道能翻页 —— 主人要的「discoverable controls」就是这一条。
+   命中盒收到 46（桌面 56）：手指够得着，overlay 在照片边缘上占的地儿也小一圈。 */
+@media (hover: none) {
+  .dy-lb-arrow { width: 46px; height: 46px; opacity: .55; pointer-events: auto; }
+  .dy-lb-arrow svg { width: 26px; height: 26px; }
+  .dy-lb-prev { left: max(2px, env(safe-area-inset-left)); }
+  .dy-lb-next { right: max(2px, env(safe-area-inset-right)); }
+  .dy-lb.is-open .dy-lb-arrow { opacity: .55; }
+  .dy-lb.is-open .dy-lb-arrow:active { opacity: 1; }
+  .dy-lb.is-open .dy-lb-arrow[disabled] { opacity: .14; }
 }
 
 @media (hover: none) and (pointer: coarse) and (orientation: landscape) {
@@ -241,17 +266,24 @@ body.dy-lb-open { overflow: hidden; }
 }
 .dy-lb.is-immersive .dy-lb-dots { display: none; }
 
-.dy-lb-close {
-  position: absolute;
-  z-index: 2;
-  top: max(6px, env(safe-area-inset-top));
-  right: max(6px, env(safe-area-inset-right));
-  font: 32px/1 sans-serif;
-  border-radius: 50%;
-  opacity: .9;
-}
+/* 🗑️ `.dy-lb-close`（右上角那枚 ×）2026-11-29 第三百四十批整体删除 —— 主人要「完全移除」。
+   关箱只剩：点空白 / Esc / 触摸下滑。别再加回来，也别换个位置（右下角之类）复活。 */
+
 .dy-lb-btn:focus-visible {
   outline: 2px solid white;
   outline-offset: -5px;
   opacity: 1;
+}
+
+/* 减少动态：开合、翻页、缩略图带的平移全部压到"几乎瞬时"。
+   翻页那 26px 的位移由 lightbox.js 的 lbIsReduced() 一起关掉（nudge = 0）。 */
+@media (prefers-reduced-motion: reduce) {
+  .dy-lb,
+  .dy-lb-btn,
+  .dy-lb-thumb-track,
+  .dy-lb-thumb,
+  .dy-lb-thumb img,
+  .dy-lb-thumb-emoji {
+    transition-duration: .01ms !important;
+  }
 }

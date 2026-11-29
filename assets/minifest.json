@@ -18,8 +18,8 @@
     },
     "assets/css/lightbox.css": {
       "out": "assets/css/lightbox.min.css",
-      "srcHash": "ef000bf3c6cd2950",
-      "outHash": "a53389974cdc2e5d"
+      "srcHash": "38d32291ec606dad",
+      "outHash": "da56253d8d2d42a3"
     },
     "assets/css/home-fluid.css": {
       "out": "assets/css/home-fluid.min.css",
@@ -43,8 +43,8 @@
     },
     "assets/js/lightbox.js": {
       "out": "assets/js/lightbox.min.js",
-      "srcHash": "a6a7ed642c7014bb",
-      "outHash": "c463122c8d1a86e4"
+      "srcHash": "997e90264ab9dfc4",
+      "outHash": "192f589377ce581f"
     },
     "assets/js/photos.js": {
       "out": "assets/js/photos.min.js",
