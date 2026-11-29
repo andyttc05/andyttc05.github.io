@@ -773,6 +773,11 @@
     --roll-h: 1.4em;
     display: block;
     overflow: hidden;
+
+    /* 语言按钮两个标签「ENG」和「中文」宽度不一样 —— 不定宽的话，一换语言
+       图标就被挤着挪一下。定住标签盒宽 + 文字居中，图标位置就钉死了。 */
+    min-width: 2.3em;
+    text-align: center;
     height: var(--roll-h);
   }
 
@@ -794,6 +799,13 @@
     transition: transform 0.55s cubic-bezier(0.65, 0, 0.35, 1);
     transform-origin: 50% 50%;
   }
+
+  /* 语言（地球）：悬停/聚焦时转一下再放大 —— 与旁边月亮那枚同一套手感与时长；
+     按下去收一点，像被按进去。 */
+  #languageToggle:hover .menu-tool-icon,
+  #languageToggle:focus-visible .menu-tool-icon { transform: rotate(-18deg) scale(1.08); }
+  #languageToggle.is-press .menu-tool-icon { transform: rotate(-8deg) scale(0.9); }
+
   #themeToggle:hover .icon-moon,
   #themeToggle:focus-visible .icon-moon,
   #themeToggle.is-press .icon-moon { transform: rotate(-14deg); }
@@ -3351,61 +3363,3 @@ html.nav-anim-reset *::after {
    英文版与中文版因此行数、行高、宽度完全一致。
    ========================================================================== */
 
-/* --------------------------------------------------------------------------
-   项目页立牌下面那一条：项目名 · 技术栈 · 「打开应用 / GitHub」。
-   完整长介绍不在版面上（挂在卡片的 title / aria-label 上）—— 一屏页里立牌的宽
-   是按照片高 4:3 反推的，这条只要进文档流，每高 1px 立牌就窄 1.33px。
-   -------------------------------------------------------------------------- */
-  /* 所以它是**绝对定位**，落在 --pj-fit 公式给卡片垫出来的那道底缝里
-     （27~145px，随视口变；最紧的 1366×768 上也不会压到立牌）。 */
-  .projects-main { position: relative; }
-
-  /* 立牌区原本是 main 的最后一个孩子（所以吃到了 `> :last-child { padding-bottom: 0 }`）。
-     现在最后一个是那条信息行，这条得明写回来 —— 少了它，立牌区多出 2.6vh 的下内边距，
-     cqh 变小 ⇒ 立牌整体缩一圈。 */
-  .projects-main > .projects-bento { padding-bottom: 0; }
-
-  .project-details {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: clamp(2px, 1vh, 10px);
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 0 12px;
-    text-align: center;
-    line-height: 1.3;
-    pointer-events: none;   /* 底下没东西，但别拦住立牌的指针手势 */
-  }
-  .project-details > * { pointer-events: auto; }
-  .project-details-name {
-    font-family: var(--font-head);
-    font-size: clamp(13px, 1.05vw, 15px);
-    font-weight: 700;
-    color: var(--color-ink);
-  }
-  .project-details-tags {
-    font-family: var(--font-mono);
-    font-size: 10.5px;
-    letter-spacing: 0.07em;
-    color: var(--color-accent);
-  }
-  .project-details-tags:empty { display: none; }
-  .project-details-links {
-    display: flex;
-    align-items: center;
-    gap: 2px;
-  }
-  .project-details-links .album-nav-link {
-    min-height: 26px;
-    padding-inline: 6px;
-    font-size: 12px;
-  }
-  .project-details a[hidden] { display: none; }
-
-  @media (max-width: 900px) {
-    .project-details { gap: 0 8px; }
-    .project-details-links .album-nav-link { min-height: 36px; }
-  }

@@ -3,8 +3,8 @@
   "entries": {
     "assets/css/style.css": {
       "out": "assets/css/style.min.css",
-      "srcHash": "11940c9d1bcc8c5c",
-      "outHash": "7f95eb64741f8177"
+      "srcHash": "edbbf5ccbc8f5ae5",
+      "outHash": "bce9f0ea858e1cfe"
     },
     "assets/css/fonts.css": {
       "out": "assets/css/fonts.min.css",
@@ -53,8 +53,8 @@
     },
     "assets/js/projects-carousel.js": {
       "out": "assets/js/projects-carousel.min.js",
-      "srcHash": "48eeafc37add13e8",
-      "outHash": "6c83ed918c02baa0"
+      "srcHash": "21f066f20593278d",
+      "outHash": "b193484d35ef691c"
     },
     "assets/js/about-loop.js": {
       "out": "assets/js/about-loop.min.js",
@@ -63,8 +63,8 @@
     },
     "assets/js/i18n.js": {
       "out": "assets/js/i18n.min.js",
-      "srcHash": "bad0f386289ec1e7",
-      "outHash": "9f6afae371ba2cfd"
+      "srcHash": "999657a53a096658",
+      "outHash": "a8ff6ebacfa9b25d"
     }
   }
 }

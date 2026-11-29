@@ -63,19 +63,19 @@
     "本事": "skills",
     "工具": "Tools",
     "工具循环": "Tools carousel",
-    "国产大模型，写码问答": "Chinese AI model for coding questions",
-    "开源 Agent 框架": "Open-source agent framework",
-    "腾讯 AI 搭子，办公全能": "Tencent’s AI assistant for everyday work",
-    "主力代码编辑器": "My go-to code editor",
-    "代码版本与协作": "Version control and collaboration",
+    "国产大模型，写码问答": "Chinese LLM for code",
+    "开源 Agent 框架": "Open-source agents",
+    "腾讯 AI 搭子，办公全能": "Tencent AI assistant",
+    "主力代码编辑器": "Code editor",
+    "代码版本与协作": "Version control",
     "语言": "Languages",
     "语言循环": "Programming languages carousel",
-    "系统级性能语言": "High-performance systems programming",
-    "数据科学与脚本主力": "My go-to for data science and scripting",
-    "关系型数据库查询": "Relational database queries",
-    "网页内容与结构": "Web content and structure",
-    "网页视觉与布局": "Web styling and layout",
-    "网页交互与逻辑": "Web interactions and logic",
+    "系统级性能语言": "Systems programming",
+    "数据科学与脚本主力": "Data science & scripts",
+    "关系型数据库查询": "Database queries",
+    "网页内容与结构": "Page structure",
+    "网页视觉与布局": "Styling & layout",
+    "网页交互与逻辑": "Interactions",
     "游戏": "Gaming ",
     "窝": "den",
     "王者荣耀": "Honor of Kings",
@@ -379,8 +379,7 @@
     "书架边的猫": "A cat beside a bookshelf",
     "情人节游戏活动页": "Valentine’s Day game event",
     "熊出没的零食": "Boonie Bears snacks",
-    "海边的蓝色屋顶小镇": "A seaside town with blue roofs",
-    "残梦若归鸿": "Canmeng Ruoguihong"
+    "海边的蓝色屋顶小镇": "A seaside town with blue roofs"
   };
 
   /* 英文 → 中文。只装**源文本来就是英文**的那几条（动态正文里主人自己写的
@@ -484,7 +483,7 @@
   function syncToggle() {
     const label = document.querySelector("#languageToggle .menu-tool-label");
     if (!label) return;
-    const text = lang === "en" ? "中文" : "ENGLISH";
+    const text = lang === "en" ? "中文" : "ENG";
     const lines = label.querySelectorAll(".menu-roll-line");
     if (lines.length) { for (const line of lines) line.textContent = text; }
     else label.textContent = text;
